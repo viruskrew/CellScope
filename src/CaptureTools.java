@@ -78,6 +78,7 @@ final class CaptureTools {
         }
         boolean hunt=x.optBoolean("hunt");
         boolean caution=false;
+        if(x.optBoolean("smartGain")||y.optBoolean("smartGain"))a.block(box,"AUTO reference","Auto levels are estimates at Standard gain. Compare with Standard or Auto.");
         for(String k:new String[]{"lna","gain","ampOn"})caution|=x.optInt(k)!=y.optInt(k);
         if(hunt)caution|=x.optInt("huntSpeed",1)!=y.optInt("huntSpeed",1);
         else caution|=x.optInt("center")!=y.optInt("center")||x.optInt("span")!=y.optInt("span");
@@ -141,6 +142,10 @@ final class CaptureTools {
     static String csv(JSONObject o){
         StringBuilder s=new StringBuilder("name,time_ms,mode,center_kHz,span_kHz,lna_dB,vga_dB,amp,band,level_dBFS,average_dBFS,peak_dBFS,age_ms,smoothed_dBFS\r\n");
         int[] widths={250,500,1000,2000,4000,6000,8000,10000,12000,16000};
+        if(o.optBoolean("smartGain")){
+            String header=s.toString().replace("_dBFS","_estimated_standard_dBFS").replace("lna_dB,vga_dB,amp,","last_lna_dB,last_vga_dB,last_amp,");
+            s=new StringBuilder(header);
+        }
         boolean hunt=o.optBoolean("hunt");
         String common=ScanRules.csvField(label(o))+","+o.optLong("time")+","+kind(o)+",";
         String gain=","+8*o.optInt("lna")+","+2*o.optInt("gain")+","+o.optInt("ampOn")+",";

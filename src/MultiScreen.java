@@ -14,6 +14,7 @@ final class MultiScreen extends Dialog {
     final Gauge[] gauges;
     final double[] marks;final boolean[] clips;
     final boolean[] flags;
+    final Button[] gainKeys=new Button[5];
     Button lock;final Button sound,vib,shot,mark;
     int[] slots;
     boolean scanning,locked;
@@ -43,11 +44,7 @@ final class MultiScreen extends Dialog {
         phone=a.text("",12,a.dim);if(flags[6])root.addView(phone,-1,a.dp(22));
         if(flags[13]){
             LinearLayout gain=a.row();
-            for(int i=0;i<4;i++){
-                int k=i;Button b=a.btn(new String[]{"High","Medium","Standard","Low"}[k],()->a.setRange(k));
-                if(k==a.rangeIndex()){b.setBackground(a.shape(a.mint(),a.mint()));b.setTextColor(a.bg);}
-                a.put(gain,b,k==2?1.24f:1,36);
-            }
+            a.gainRow(gain,gainKeys);
             root.addView(gain);
         }
         for(int i=0;i<gauges.length;i++){
@@ -121,7 +118,7 @@ final class MultiScreen extends Dialog {
         now=SystemClock.elapsedRealtime();
         String status=scanning?"SWEEP  "+a.mhz(a.freq)+" MHz":focus>=0?"FOCUS "+(char)('A'+focus)+"  ·  Tap to return":(a.cycle.auto?"AUTO":"FIXED")+"  ·  "+HuntStats.SPEED[a.speed];
         if(a.options.autoStop)status+="  ·  Stop "+a.countdown();else if(flags[7])status+="  ·  "+a.duration();
-        info.setText(status);
+        info.setText(a.autoGain?"AGC "+a.gainTitle()+"  ·  "+status:status);
         phone.setText(a.batteryText+"  ·  "+a.meter.label());
         shot.setAlpha(ready()?1f:.42f);mark.setAlpha(ready()?1f:.42f);
         for(Gauge g:gauges)g.invalidate();
@@ -167,7 +164,7 @@ final class MultiScreen extends Dialog {
             arc(c,x,y,rad,260,a.line,5);arc(c,x,y,rad,260*value,accent,5);
             for(int n=0;n<=40;n++)arcTick(c,x,y,rad,n,n<=value*40&&valid?accent:a.line);
             word(c,valid?a.plot.fmt(db):"—",x,y+4,big?40:rad<39?16:21,a.ink,Paint.Align.CENTER);
-            word(c,"dBFS",x,y+(big?32:19),11,a.dim,Paint.Align.CENTER);
+            word(c,a.units(),x,y+(big?32:19),11,a.dim,Paint.Align.CENTER);
             float start=big?25:151,base=big?h*.68f:y-13;
             word(c,a.choices[a.scanWidth[i]],start,base-11,12,a.dim,Paint.Align.LEFT);
             for(int n=0;n<34;n++){

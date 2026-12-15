@@ -2,7 +2,7 @@
 
 ![CellScope RF Analyzer • Android + HackRF One](docs/images/cellscope.png)
 
-<p align="center"><kbd>CELLSCOPE 3.5.2</kbd>　<kbd>BUILD 25</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
+<p align="center"><kbd>CELLSCOPE 3.6</kbd>　<kbd>BUILD 26</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
 
 [**Download APK**](https://github.com/viruskrew/CellScope/releases/latest) · [Report a bug](https://github.com/viruskrew/CellScope/issues/new/choose)
 
@@ -12,7 +12,7 @@ Your phone is on silent. You've checked the sofa twice. If the phone is still tr
 
 **CellScope turns an Android phone and a HackRF One into a portable RF analyzer.** Scan the bands you choose, follow two frequencies as you walk, then save what you saw and compare it with a second pass. Everything runs on the phone.
 
-[Gallery](#gallery) · [Quick start](#quick-start) · [Field guide](#field-guide) · [Controls](#controls) · [Captures](#captures) · [Settings](#settings) · [Updates](#software-update) · [Build](#build) · [More projects](#more-projects)
+[Gallery](#gallery) · [Quick start](#quick-start) · [Field guide](#field-guide) · [Auto gain](#auto-gain) · [Controls](#controls) · [Captures](#captures) · [Settings](#settings) · [Updates](#software-update) · [Build](#build) · [More projects](#more-projects)
 
 ## Gallery
 
@@ -52,6 +52,21 @@ If you can call your own missing phone, have someone call it from another room. 
 
 - **Find interference.** Take a baseline near your desk. Switch one of your own accessories on and off. Look for a stripe in Waterfall that comes and goes with it.
 - **Check a workspace you manage.** Save a normal scan, repeat it after equipment changes and investigate new peaks. A new peak alone cannot establish that a device is unauthorized.
+
+## Auto gain
+
+**Turn on Auto, then walk from a quiet room toward a stronger signal.** The filled Auto button shows who controls the receiver. The outlined preset shows the gain currently in use. Tap High, Medium, Standard or Low to take manual control.
+
+| **Live · Mark** | **Hunt · shared gain** | **Dual · shared gain** |
+|:---:|:---:|:---:|
+| [<img src="docs/images/auto-live.png" width="272" alt="Auto in Live with a reference mark">](docs/images/auto-live.png) | [<img src="docs/images/auto-hunt.png" width="272" alt="Hunt with Auto enabled">](docs/images/auto-hunt.png) | [<img src="docs/images/auto-dual.png" width="272" alt="Dual with Auto enabled">](docs/images/auto-dual.png) |
+
+- **Live and Zoom** use the same Auto button. You can also enable it under Tune. Disable it there to adjust the preamp, LNA and VGA separately.
+- **Overload protection** steps down on clipping or a peak at or above −7 dBFS. CellScope discards settling buffers before measuring again. Low is the minimum preset. If it still clips, move farther from the source.
+- **Recovery** waits for sustained weak input and enough headroom for the next step. Hunt and Dual use the strongest reading across complete passes, so a quiet channel alone cannot raise the gain.
+- **≈dBFS** estimates what the level would be at Standard gain. The estimate uses nominal gain differences. It can shift near the noise floor. Use fixed gain, span and antenna orientation for repeatable comparisons. USB diagnostics shows the uncompensated input peak and the number of changes.
+- **Marks and trends** keep your reference through automatic steps. A new trend starts and scan rankings refresh when the gain changes. Switching to a manual preset starts a fresh measurement.
+- **Settings → Signal & display → Startup gain** lets you choose Remember, Auto or a fixed preset for the next launch. Remember follows saved tuning when Auto-save is enabled.
 
 ## Controls
 
@@ -118,7 +133,7 @@ Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 
 
 **Tap to Focus** enlarges a meter while the other continues updating. Tap again to return. Hold one meter to toggle its mark. Tap **Mark all** for both references or hold to clear both. **TOP** highlights the strongest recent result. AVG covers up to 24 visits.
 
-Changing gain affects both slots, restarts the timer and clears marks and peaks. Strongest repeats its sweep. Hold **Unlock** to release the touch lock. **Stop** and **Exit** end Dual reception.
+Manually changing gain affects both slots, restarts the timer and clears marks and peaks. Strongest repeats its sweep. Hold **Unlock** to release the touch lock. **Stop** and **Exit** end Dual reception.
 
 
 ### Zoom • Hands-free feedback and layout

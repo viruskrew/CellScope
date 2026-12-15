@@ -115,10 +115,10 @@ final class HuntScreen extends Dialog {
     void redraw(){for(int i=0;i<list.getChildCount();i++)((Cell)list.getChildAt(i)).paintState();}
     void refresh(boolean force){
         Scope a=app;
-        int count=0;for(int n:a.observed)if(n>0)count++;
+        int count=0;for(long t:a.seen)if(t>0)count++;
         summary.setText(String.format(Locale.US,"● SCAN  %d/%d  ·  %s MHz  ·  %.1f MB/s",count,a.observed.length,a.mhz(a.receiverCenter.get()),a.usbRate));
         boolean warning=a.options.alerts&&now()<a.alertUntil;
-        String info="Tap a band for Live";
+        String info=a.autoGain?"AUTO · "+a.gainTitle():"Tap a band for Live";
         if(a.options.favorites)info+="  ·  ★ only";
         if(a.options.alerts)info+="  ·  Alert "+a.options.threshold+" dBFS";
         if(a.options.autoStop)info+="  ·  Stop "+a.countdown();
@@ -243,7 +243,7 @@ final class HuntScreen extends Dialog {
                 if(i>=a.plan.centers.length)return;
                 c.scale(getWidth()/292f,getHeight()/102f);
                 boolean current=a.receiverCenter!=null&&a.receiverCenter.get()==a.plan.centers[i];
-                boolean ready=a.observed[i]>0;
+                boolean ready=a.seen[i]>0;
                 int accent=current?a.mint():Skin.second[a.theme];
                 p.setStyle(Paint.Style.FILL);p.setColor(current?a.mint():a.line);
                 c.drawRoundRect(3,12,6,90,2,2,p);
@@ -257,7 +257,7 @@ final class HuntScreen extends Dialog {
                 label(c,a.mhz(a.plan.centers[i])+" MHz",13,46,17,a.ink,false);
                 ArrayDeque<Double> h=a.huntStats.history[i];
                 double db=h.isEmpty()?-140:h.getLast();
-                label(c,ready?a.plot.fmt(db)+" dBFS":"— dBFS",285,46,17,accent,true);
+                label(c,ready?a.plot.fmt(db)+" "+a.units():"— dBFS",285,46,17,accent,true);
                 int n=(int)Math.round(Math.min(1,Math.max(0,1+db/100))*54);
                 for(int j=0;j<54;j++){
                     p.setColor(j<n?Skin.mix(a.mint(),Skin.second[a.theme],j/54f):a.line);

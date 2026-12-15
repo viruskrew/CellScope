@@ -32,7 +32,7 @@ final class HackRf {
     static void receive(UsbManager manager, UsbDevice device,
                         int center, int amp, int lna, int vga,
                         AtomicInteger desiredFreq, AtomicInteger activeFreq,
-                        Receiver receiver) throws IOException {
+                        AutoGain agc, Receiver receiver) throws IOException {
         UsbInterface usbInterface = null;
         UsbEndpoint input = null;
         for (int i = 0; i < device.getInterfaceCount(); i++) {
@@ -82,7 +82,18 @@ final class HackRf {
             byte[] samples = new byte[BUFFER_SIZE];
             long lastSamples = SystemClock.elapsedRealtime();
             int skip = 0;
+            int preset = agc == null ? -1 : agc.current();
             while (!Thread.currentThread().isInterrupted()) {
+                if (agc != null && agc.current() != preset) {
+                    int next = agc.current();
+                    if (AutoGain.amp(preset) != 0) out(connection, 17, 0, 0, null);
+                    gain(connection, 19, AutoGain.LNA[next]);
+                    gain(connection, 20, AutoGain.VGA[next]);
+                    if (AutoGain.amp(next) != 0) out(connection, 17, 1, 0, null);
+                    android.util.Log.i("CellScope", "AUTO " + AutoGain.NAMES[preset] + " -> " + AutoGain.NAMES[next]);
+                    preset = next;
+                    skip = QUEUE_DEPTH + 1;
+                }
                 if (desiredFreq != null) {
                     int wanted = desiredFreq.get();
                     if (wanted != current && wanted >= 1000 && wanted <= 6000000) {

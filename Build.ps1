@@ -26,7 +26,7 @@ Invoke-BuildTool "$tools\d8.bat" (@('--lib',$platform,'--min-api','28','--output
 $compiled = Join-Path $build 'resources.zip'
 Invoke-BuildTool "$tools\aapt2.exe" @('compile','--dir',(Join-Path $project 'res'),'-o',$compiled)
 Invoke-BuildTool "$tools\aapt2.exe" @('link','-o',$unsigned,'-I',$platform,'--manifest',
-    (Join-Path $project 'AndroidManifest.xml'),'--version-code','25','--version-name','3.5.2',$compiled)
+    (Join-Path $project 'AndroidManifest.xml'),'--version-code','26','--version-name','3.6',$compiled)
 Push-Location $dex
 try { Invoke-BuildTool "$tools\aapt.exe" @('add',$unsigned,'classes.dex') } finally { Pop-Location }
 $nativePaths = @()

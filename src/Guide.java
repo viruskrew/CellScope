@@ -13,6 +13,9 @@ final class Guide {
   },{
    {"Center frequency","Tap a preset for its center and span, or enter 1–6000 MHz with up to three decimals. The buttons step by 1 MHz. Apply confirms. Cancel discards changes."},
    {"Span","Choose how much spectrum to measure around the center. The 16 MHz view extends beyond the 12 MHz filter. Keep gain and span constant for comparable readings."},
+   {"Auto gain","Tap Auto on Home, Zoom or Dual. The filled button selects Auto and the outlined preset shows the hardware gain. Tap any preset to return to manual. Choose a launch mode in Settings › Signal & display."},
+   {"Reading ≈dBFS","Auto estimates levels at Standard gain using nominal gain differences. Mark, trends, spectrum, alerts and comparisons follow this reference. Noise, clipping and real amplifier response can affect the estimate. USB diagnostics shows the raw peak. A gain change starts a new trend and refreshes rankings. Marks stay approximate, especially near the noise floor. Use fixed gain for repeatable comparisons."},
+   {"Protection","Overload reduces gain immediately. Weak input must persist across complete passes before gain increases. Hunt and Dual share one gain. A clipped visit is retried at lower gain when possible. At Low, clipping can still occur."},
    {"Gain","High, Medium, Standard and Low set receiver sensitivity. Try Standard first. If samples clip, use Low. The preamp adds 14 dB. LNA and VGA control separate stages."},
    {"Scale","Use 0 dB for the default view, +10 or +20 for faint detail and −10 for high peaks. Only the chart and waterfall change."},
    {"Waterfall","Frequency runs left to right. New rows appear at the top. Color follows power. Compare colors using the same scale and theme. Hiding this card or starting Hunt pauses new rows. Check USB diagnostics for its status."}
