@@ -1,3 +1,5 @@
+<h1 align="center"><img src="docs/images/cellscope-icon.svg" width="54" height="54" align="absmiddle" alt="CellScope app icon"> CellScope</h1>
+
 ![CellScope RF Analyzer • Android + HackRF One](docs/images/cellscope.png)
 
 <p align="center"><kbd>CELLSCOPE 3.5.2</kbd>　<kbd>BUILD 25</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
