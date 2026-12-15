@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a reproducible problem with CellScope
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Remove names, private frequencies, device serials, IP addresses and location details. Avoid posting complete logs.
+  - type: input
+    id: version
+    attributes:
+      label: CellScope version and installation source
+      placeholder: 3.5 (23), GitHub Releases
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Phone model, Android version and USB setup
+      placeholder: Android 15, HackRF One, USB-C OTG
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected feature
+      options: [USB, Live, Hunt, Dual, Zoom, Tune, Library, Settings, Other]
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include relevant gain, span and speed settings when useful.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional diagnostics
+      description: Share sanitized error messages or cropped screenshots only.
