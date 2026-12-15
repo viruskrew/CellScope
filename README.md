@@ -1,6 +1,6 @@
 ![CellScope RF Analyzer • Android + HackRF One](docs/images/cellscope.png)
 
-<p align="center"><kbd>CELLSCOPE 3.5</kbd>　<kbd>BUILD 23</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
+<p align="center"><kbd>CELLSCOPE 3.5.1</kbd>　<kbd>BUILD 24</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
 
 [**Download APK**](https://github.com/viruskrew/CellScope/releases/latest) · [Report a bug](https://github.com/viruskrew/CellScope/issues/new/choose)
 
@@ -10,7 +10,7 @@ Your phone is on silent. You've checked the sofa twice. If the phone is still tr
 
 **CellScope turns an Android phone and a HackRF One into a portable RF analyzer.** Scan the bands you choose, follow two frequencies as you walk, then save what you saw and compare it with a second pass. Everything runs on the phone.
 
-[Gallery](#gallery) · [Quick start](#quick-start) · [Field guide](#field-guide) · [Controls](#controls) · [Captures](#captures) · [Settings](#settings) · [Build](#build) · [More projects](#more-projects)
+[Gallery](#gallery) · [Quick start](#quick-start) · [Field guide](#field-guide) · [Controls](#controls) · [Captures](#captures) · [Settings](#settings) · [Updates](#software-update) · [Build](#build) · [More projects](#more-projects)
 
 ## Gallery
 
@@ -59,7 +59,7 @@ If you can call your own missing phone, have someone call it from another room. 
 | :---: | :---: | :---: |
 | [<img src="docs/images/tune.png" width="272" alt="Tune">](docs/images/tune.png) | [<img src="docs/images/bands.png" width="272" alt="Band manager">](docs/images/bands.png) | [<img src="docs/images/select.png" width="272" alt="Dual • From Hunt">](docs/images/select.png) |
 
-<details><summary><b>Live • Dial, trend, spectrum and waterfall</b></summary>
+### Live • Dial, trend, spectrum and waterfall
 
 | Display | How to read it |
 |---|---|
@@ -74,9 +74,8 @@ If you can call your own missing phone, have someone call it from another room. 
 
 **Freeze** holds the view while USB reception continues. **Stop** ends reception and holds the frame. **Reset** clears measurements, marks, charts and rankings while keeping the frequency.
 
-</details>
 
-<details><summary><b>Tune • Frequency, span, gain and display scale</b></summary>
+### Tune • Frequency, span, gain and display scale
 
 Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 MHz. Choose **Apply** to confirm or **Cancel** to discard.
 
@@ -91,9 +90,8 @@ Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 
 
 **Spectrum scale** · Use 0 dB as a starting point, +10 or +20 for faint detail and −10 for strong peaks. This affects Spectrum and Waterfall colors and levels only. Receiver gain stays the same.
 
-</details>
 
-<details><summary><b>Hunt • Band manager, sorting, pins and favorites</b></summary>
+### Hunt • Band manager, sorting, pins and favorites
 
 - **Band manager** · Add, edit or delete presets with a unique center and span. Set **Use in Hunt**, save the row and apply the list. All, None and Restore simplify bulk changes. The selection survives restart even with Auto-save off.
 - **SCAN / WAIT** · One center is active at a time. WAIT means the first reading is pending. Age shows how long ago the last measurement finished. Each mini trend holds up to 24 visits. Overlapping spans may show the same signal.
@@ -103,9 +101,8 @@ Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 
 - **Fast / Normal / Accurate** · 120 / 220 / 450 ms per center plus tuning time. Longer visits give each band more observation time and increase the wait before the next pass.
 - **Back** keeps Hunt running on Home. Tap a row to enter Live. **Resume Hunt** begins a fresh pass. **Reset peaks** keeps trends. **Clear results** clears readings and rankings while scanning continues.
 
-</details>
 
-<details><summary><b>Dual • Choose A and B, follow both, focus on one</b></summary>
+### Dual • Choose A and B, follow both, focus on one
 
 **One receiver alternates between two centers.** Check the age on each meter. Very short bursts can fall between visits. Dual skips the waterfall.
 
@@ -121,15 +118,13 @@ Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 
 
 Changing gain affects both slots, restarts the timer and clears marks and peaks. Strongest repeats its sweep. Hold **Unlock** to release the touch lock. **Stop** and **Exit** end Dual reception.
 
-</details>
 
-<details><summary><b>Zoom • Hands-free feedback and layout</b></summary>
+### Zoom • Hands-free feedback and layout
 
 Use the large meter, change gain and check phone status as you walk. **Sound** toggles beeps. **Vib** offers Off, Light, Medium and Strong. Stronger signals speed up feedback. More options includes sensitivity and a test pulse. Lock blocks accidental taps. Hold Unlock to release. Exit returns to Home.
 
 Drag a lower corner to resize a card. Hold a chart to move it. **Edit** lets you move any card, hide it with × or bring it back. Finish with **Done**. Home and Zoom have separate layouts. Reset layout restores the current one.
 
-</details>
 
 ## Captures
 
@@ -143,7 +138,7 @@ A capture stores a preview, readings and the measurement setup. Resume starts fr
 | Hunt | Entire selected list, including rows off screen | Compare measured bands with matching center and span. One CSV row per band. |
 | Dual | Both slots, even in Focus | Match by center and span. One CSV row per slot. Resume restores the fixed pair and speed. |
 
-<details><summary><b>Reading a comparison and deleting files safely</b></summary>
+### Reading a comparison and deleting files safely
 
 Open A and select **Compare** to choose B of the same type. **B − A** is positive when the second capture is stronger. Keep gain, span and scan speed consistent. Live trends align at their endpoints. Resume Hunt uses the saved list without replacing Band manager. Older PNGs open as images only.
 
@@ -151,7 +146,6 @@ Open A and select **Compare** to choose B of the same type. **B − A** is posit
 - **Settings → Pictures & exports** manages separate PNG copies and exports. Android 10+ stores images in `Pictures/CellScope`. Match the timestamp before deleting. **Find export** lets you select an older PNG, CSV, TXT or JSON. Cloud deletion can propagate to synced devices.
 - Uninstalling removes private records. Keep external copies of important results.
 
-</details>
 
 ## Settings
 
@@ -159,37 +153,51 @@ Open A and select **Compare** to choose B of the same type. **B − A** is posit
 | :---: | :---: |
 | [<img src="docs/images/settings.png" width="310" alt="Settings">](docs/images/settings.png) | [<img src="docs/images/themes.png" width="310" alt="Themes">](docs/images/themes.png) |
 
-<details><summary><b>Appearance, profiles and reset</b></summary>
+### Appearance, profiles and reset
 
 - **Theme** → Vector, Orbit, Ember, Crimson or Ghost → **Apply**. The CellScope icon always opens the built-in guide. Layout lock prevents rearranging cards. Night mode dims the app.
 - **Auto-save** remembers tuning, gain, scale and layouts. Switch it off for temporary changes. Bands and settings have separate Apply buttons.
 - **Profiles** saves named setups. Export the current configuration as JSON. Loading or importing replaces the active setup after confirmation.
 - **Reset settings** removes local profiles, custom bands, layouts and preferences after confirmation. Captures and exports stay. The event recording preference survives reset.
 
-</details>
 
-<details><summary><b>Hunt &amp; tools, Dual, alerts and timers</b></summary>
+### Hunt & tools, Dual, alerts and timers
 
 - **Hunt & tools** controls sorting, stars, pins, trend, peaks, scan speed and Capture. Hidden pins stop affecting order. Hidden speed retains its value. Compare, Rename and CSV can be hidden independently.
 - **Dual** has its own visibility, speed, remembered pair, Auto Switch, TOP, mini trend, AVG/PK, gain controls, phone information, timer, Focus, marks, sound, vibration and Capture options.
 - **Signal alert** triggers once per frequency at the chosen dBFS threshold. It rearms 3 dB below it. **Session timer** shows elapsed time. **Auto Stop** ends reception after 30 seconds to 30 minutes, including time spent in Freeze. Save a capture yourself before the limit.
 
-</details>
 
-<details><summary><b>Battery, USB diagnostics and privacy</b></summary>
+### Battery, USB diagnostics and privacy
 
 - **Phone** shows charge, battery temperature and recent average net current. + means charging and ≈ marks an estimate. The reading includes the screen, other apps and USB hardware.
 - **Battery saver** hides Waterfall and stops generating its rows. **RF only** also hides Trend and Spectrum while retaining trend data for captures. **Pause vibration** suppresses automatic pulses. Brightness stays unchanged. Savings depend on the device and workload.
 - **USB diagnostics** opens from the USB status on Home. Check connection, throughput, errors and waterfall rows. If disconnected, check the data cable, OTG support and Android permission, reconnect and restart reception.
 - **App log** stores up to 100 local events, newest first, with date, time and UTC offset. The next event replaces the oldest. Disable **Record events** to pause logging. Export TXT or confirm **Clear log** independently. Review frequencies before sharing.
 
-CellScope 3.5 requests no Internet permission. Use the receiver only where you have permission to measure.
+RF measurements work offline. Software update connects to GitHub for release metadata and APK downloads. Use the receiver only where you have permission to measure.
 
-</details>
+
+## Software update
+
+Open **Settings → Software update** or tap **Software update** in **About**. The selection saves immediately, independently of the RF Auto-save switch.
+
+| Mode | When CellScope contacts GitHub | What happens next |
+|---|---|---|
+| **Manual** (default) | When you tap Check for updates | Tap the release notes for the full text. Tap Download update to continue. |
+| **Check only** | On launch, once a day after a successful check | A notice tells you when a new release is available. You choose when to download. |
+| **Auto update** | On launch on the same daily schedule | While idle, CellScope downloads the update over Wi-Fi or mobile data and opens the Android installer. |
+
+1. Stop reception before updating. Keep CellScope in the foreground during download.
+2. CellScope verifies the APK size, SHA-256 digest, package name, newer build number and signing certificate.
+3. Android may ask you to allow installations from CellScope. Return and confirm **Update**. You can revoke the permission afterwards.
+4. Reopen CellScope and check the version under About. Installing over the existing app keeps your settings, profiles and Library. Uninstalling removes private data.
+
+Update requests go to GitHub and its download servers. They contain no RF readings, saved captures or app logs. No background service runs while the app is closed. Development builds use a different signing key and reject the official APK.
 
 ## Build
 
-<details><summary><b>Windows • Build and install from source</b></summary>
+### Windows • Build and install from source
 
 Install JDK 17 on PATH, Android SDK Platform 35 and Build Tools 35.0.0 under `%LOCALAPPDATA%\Android\Sdk`. For native FFT support use NDK 27.2.12479018 or set `ANDROID_NDK_HOME`. The Java FFT is available as a fallback.
 
@@ -208,7 +216,6 @@ Local builds use a development key and cannot update the official APK. Keep the 
 **Package** · `app.cookietools.cellscope2`  
 **Signal path** · HackRF One → USB I/Q → 512-point FFT → 192 display bins
 
-</details>
 
 ## More projects
 

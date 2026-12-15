@@ -89,8 +89,9 @@ public class Scope extends Activity {
   return new HuntPlan(targets);
  }
  void event(String message){AppLog.add(this,message);}
+ Updates updates;
  void settings(){
-  LinearLayout box=sheet("Settings","CellScope 3.5");
+  LinearLayout box=sheet("Settings","CellScope "+updates.version());
   menuItem(box,"Appearance & layout",full?"Zoom dashboard":"Live dashboard",this::appearance);
   menuItem(box,"Signal & display","Auto-save, peak hold and timer",this::displayOptions);
   menuItem(box,"Sound & vibration","Intensity, response and test",this::feedback);
@@ -102,6 +103,7 @@ public class Scope extends Activity {
   menuItem(box,"Pictures & exports","Manage saved PNG, CSV, JSON and TXT files",()->new FileShelf(this).open());
   menuItem(box,"App log",(AppLog.store(this).getBoolean("enabled",true)?"On":"Off")+"  ·  View, export or clear events",()->AppLog.show(this));
   menuItem(box,"Profiles & backup","Save, load, export or import",this::profiles);
+  menuItem(box,"Software update",Updates.MODES[updates.mode()]+"  ·  v"+updates.version(),()->updates.open(true));
   menuItem(box,"About & guide","Using CellScope",this::info);
   Button reset=showSheet(box,"Reset settings",()->confirm("Restore all factory settings? This removes custom bands, layouts and local profiles. Exported files and images are kept.",()->{
    stop();event("Settings reset");pref().edit().clear().apply();recreate();
@@ -1402,11 +1404,11 @@ public class Scope extends Activity {
   });
  }
  void info(){
-  LinearLayout box=sheet("CellScope 3.5","HackRF One  ·  Field guide");
+  LinearLayout box=sheet("CellScope "+updates.version(),"HackRF One  ·  Field guide");
   LinearLayout nav=column();box.addView(nav);gap(box,8);
   LinearLayout[] lines={row(),row()};nav.addView(lines[0]);gap(nav,5);nav.addView(lines[1]);
   ScrollView scroll=new ScrollView(this);LinearLayout content=column();scroll.addView(content);
-  box.addView(scroll,-1,Math.min(dp(330),(int)(getResources().getDisplayMetrics().heightPixels*.40)));
+  box.addView(scroll,-1,Math.min(dp(308),(int)(getResources().getDisplayMetrics().heightPixels*.35)));
   Button[] tabs=new Button[Guide.tabs.length];
   java.util.function.IntConsumer open=index->{
    for(int i=0;i<tabs.length;i++){
@@ -1427,6 +1429,8 @@ public class Scope extends Activity {
   };
   for(int i=0;i<tabs.length;i++){int index=i;tabs[i]=btn(Guide.tabs[i],()->open.accept(index));tabs[i].setAllCaps(false);tabs[i].setTextSize(13);put(lines[i/4],tabs[i],1,38);}
   open.accept(0);gap(box,5);
+  box.addView(btn("Software update   ·   v"+updates.version(),()->{closeSheet(box);updates.open(false);}),-1,dp(42));
+  gap(box,5);
   LinearLayout credit=row();
   credit.setBackground(shape(panel,line));credit.setPadding(dp(5),dp(4),dp(8),dp(4));
   ImageView author=new ImageView(this);
@@ -1483,7 +1487,9 @@ public class Scope extends Activity {
   IntentFilter connections=new IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED);
   connections.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
   if(Build.VERSION.SDK_INT>=33)registerReceiver(cable,connections,RECEIVER_NOT_EXPORTED);else registerReceiver(cable,connections);
+  updates=new Updates(this);
   layout();
+  updates.start();
  }
  boolean lastHunt,lastResults; LinearLayout ranks;
  class Rank extends View {
@@ -1583,7 +1589,7 @@ public class Scope extends Activity {
   root.addView(foot);setContentView(root);controls();screenGuard();
  }
  final Handler polling=new Handler(Looper.getMainLooper());
- public void onResume(){super.onResume();visible=true;refresh();polling.removeCallbacks(plot);polling.post(plot);if(retry){retry=false;start();}}
+ public void onResume(){super.onResume();visible=true;updates.resume();refresh();polling.removeCallbacks(plot);polling.post(plot);if(retry){retry=false;start();}}
 
 
  public void onPause(){visible=false;polling.removeCallbacks(plot);if(!pending){refresh();stop();}super.onPause();}
