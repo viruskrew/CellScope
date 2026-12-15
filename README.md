@@ -180,6 +180,12 @@ RF measurements work offline. Software update connects to GitHub for release met
 
 ## Software update
 
+| **Check for updates** | **What’s new** |
+|:---:|:---:|
+| [<img src="docs/images/software-update.png" width="306" alt="CellScope 3.5.2 update modes, version and last check">](docs/images/software-update.png) | [<img src="docs/images/release-notes.png" width="306" alt="Themed release notes with numbered cards">](docs/images/release-notes.png) |
+
+**Coming from 3.5?** Download the signed APK from [GitHub Releases](https://github.com/viruskrew/CellScope/releases/latest) and install it over your existing app. The built-in updater is available starting with 3.5.1.
+
 Open **Settings → Software update** or tap **Software update** in **About**. The selection saves immediately, independently of the RF Auto-save switch. Last checked shows the local time of the most recent successful request. Tap What’s new to read every item in your current theme.
 
 | Mode | When CellScope contacts GitHub | What happens next |
@@ -192,6 +198,13 @@ Open **Settings → Software update** or tap **Software update** in **About**. T
 2. CellScope verifies the APK size, SHA-256 digest, package name, newer build number and signing certificate.
 3. Android may ask you to allow installations from CellScope. Return and confirm **Update**. You can revoke the permission afterwards.
 4. Reopen CellScope and check the version under About. Installing over the existing app keeps your settings, profiles and Library. Uninstalling removes private data.
+
+### If the update pauses
+
+- **Android asks which app to use** — Choose the system Package Installer. Selecting Just once leaves your defaults unchanged.
+- **Play Protect offers a scan** — Let the scan finish before continuing. Keep device protection enabled.
+- **The release page shows a newer version** — GitHub can briefly cache the previous result. Wait a minute, then tap Check for updates again.
+- **Verification failed** — Stop and check the installation source. A development build uses a different signing key. Keep your existing installation and export important data before considering any changes.
 
 Update requests go to GitHub and its download servers. They contain no RF readings, saved captures or app logs. No background service runs while the app is closed. Development builds use a different signing key and reject the official APK.
 
