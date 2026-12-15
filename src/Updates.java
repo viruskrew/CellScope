@@ -23,7 +23,8 @@ final class Updates {
     final Scope a;
     final PackageInfo installed;
     LinearLayout box;
-    TextView status, notes, hint;
+    TextView status, hint;
+    LinearLayout notes;
     Button action;
     Button[] modes = new Button[3];
     Release latest;
@@ -65,14 +66,7 @@ final class Updates {
         status = a.words("", 15, a.mint());
         status.setMinLines(2);
         box.addView(status);
-        notes = a.words("", 13, a.ink);
-        notes.setMaxLines(8);
-        notes.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        notes.setOnClickListener(v -> {
-            if (latest != null) new android.app.AlertDialog.Builder(a).setTitle("What's new   ·   "+latest.name)
-                .setMessage(latest.notes).setPositiveButton("Close",null).show();
-        });
-
+        notes = a.column();
         a.gap(box, 12);
         action = a.btn("", () -> {
             automatic = false;
@@ -90,7 +84,7 @@ final class Updates {
         a.showSheet(box, "Done", () -> { if (settings) a.settings(); else a.info(); });
         Dialog dialog = (Dialog)box.getTag();
         dialog.getWindow().setLayout(Math.min(a.dp(480),a.getResources().getDisplayMetrics().widthPixels-a.dp(26)),
-            Math.min(a.dp(650),(int)(a.getResources().getDisplayMetrics().heightPixels*.86)));
+            Math.min(a.dp(594),(int)(a.getResources().getDisplayMetrics().heightPixels*.86)));
     }
 
     void paint() {
@@ -103,12 +97,56 @@ final class Updates {
             "Check on app launch at most once a day. You choose when to download.",
             "On launch, check daily, download over Wi-Fi or mobile data and open the Android installer when idle."}[mode()]);
         status.setText(message);
-        notes.setText(latest == null ? "" : "\nLatest version   ·   " + latest.name + "    •    " +
-            (latest.size + 1023)/1024 + " KB\n\nWhat's new   ·   Tap for full notes\n" + latest.notes);
+        notes.removeAllViews();
+        if (latest != null) {
+            a.gap(notes, 10);
+            LinearLayout card = a.block(notes, "What’s new   ·   " + latest.name,
+                "Full release notes    /    " + (latest.size+1023)/1024 + " KB");
+            card.addView(a.text("›", 26, a.mint()), a.dp(28), a.dp(40));
+            card.setOnClickListener(v -> showNotes());
+        }
         action.setEnabled(!busy);
         action.setText(busy ? (latest == null ? "Checking GitHub…" : "Downloading…") : ready ? "Install update" : newer() ? "Download update" : "Check for updates");
         action.setTextColor(a.bg);
         action.setBackground(a.shape(busy ? a.dim : a.mint(), a.line));
+    }
+
+    void showNotes() {
+        if (latest == null) return;
+        LinearLayout sheet = a.sheet("What’s new", "CellScope   /   " + latest.name + "    •    Stable");
+        int item = 0;
+        for (String raw : latest.notes.split("\\r?\\n")) {
+            String line = raw.trim().replace("**","").replace("`","")
+                .replaceAll("\\[([^\\]]+)\\]\\(https://[^)]+\\)", "$1");
+            if (line.isEmpty()) continue;
+            if (line.startsWith("#")) {
+                a.gap(sheet, 6);
+                TextView section = a.words(line.replaceFirst("^#+\\s*",""), 16, a.mint());
+                section.setTypeface(Skin.font(a.theme));
+                sheet.addView(section);
+                a.gap(sheet, 8);
+            } else if (line.startsWith("- ") || line.startsWith("* ")) {
+                LinearLayout tile = a.row();
+                tile.setBackground(a.shape(a.panel, a.line));
+                tile.setPadding(a.dp(6),a.dp(11),a.dp(12),a.dp(11));
+                tile.addView(a.text(String.format(Locale.US,"%02d",++item),15,a.mint()),a.dp(38),-2);
+                tile.addView(a.words(line.substring(2),14,a.ink),new LinearLayout.LayoutParams(0,-2,1));
+                sheet.addView(tile);
+                a.gap(sheet, 6);
+            } else {
+                TextView paragraph = a.words(line,14,a.ink);
+                paragraph.setTextIsSelectable(true);
+                sheet.addView(paragraph);
+                a.gap(sheet, 10);
+            }
+        }
+        Button link = a.btn("View release on GitHub ↗", () -> {
+            try {
+                a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + REPO + "/releases/tag/v" + latest.name)));
+            } catch (ActivityNotFoundException e) { a.toast("No browser available"); }
+        });
+        sheet.addView(link,-1,a.dp(44));
+        a.showSheet(sheet,"Done",()->{});
     }
 
     void start() {
@@ -153,8 +191,8 @@ final class Updates {
                     busy = false;
                     latest = r;
                     if (mode() != 0) a.pref().edit().putLong("updateTime",System.currentTimeMillis()).apply();
-                    message = newer() ? "Update available   ·   " + r.name :
-                        compare(r.name, version()) == 0 ? "You're up to date" : "Installed build is newer";
+                    message = newer() ? "Latest version   ·   " + r.name :
+                        compare(r.name, version()) == 0 ? "You're up to date   ·   " + r.name : "Latest release   ·   " + r.name + "   /   Older build";
                     paint();
                     if (automatic && newer() && foreground() && mode() != 0) {
                         if (mode() == 2 && !a.running && !a.pending) download();
@@ -267,8 +305,8 @@ final class Updates {
             if (!url.equals(match.getString("browser_download_url")) || bytes <= 0 || bytes > LIMIT ||
                 !digest.matches("sha256:[a-f0-9]{64}")) throw new SecurityException();
             size = (int)bytes;
-            String body = data.optString("body","").replace("**","").replace("### ","").trim();
-            notes = body.isEmpty() ? "No release notes." : body.length() > 4000 ? body.substring(0,4000)+"…" : body;
+            String body = data.optString("body","").trim();
+            notes = body.isEmpty() ? "No release notes." : body;
         }
     }
 
