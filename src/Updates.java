@@ -23,7 +23,8 @@ final class Updates {
     final Scope a;
     final PackageInfo installed;
     LinearLayout box;
-    TextView status, hint;
+    TextView status, hint, lastCheck;
+    ProgressBar progress;
     LinearLayout notes;
     Button action;
     Button[] modes = new Button[3];
@@ -51,7 +52,7 @@ final class Updates {
             final int selected = i;
             modes[i] = a.btn(MODES[i], () -> {
                 a.pref().edit().putInt("updateMode", selected).apply();
-                automatic = false;
+                if (!busy) automatic = false;
                 paint();
             });
             modes[i].setAllCaps(false);
@@ -77,6 +78,13 @@ final class Updates {
         action.setAllCaps(false);
         action.setTextSize(16);
         box.addView(action, -1, a.dp(48));
+        progress = new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
+        android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(a.mint());
+        progress.setProgressTintList(tint);
+        progress.setIndeterminateTintList(tint);
+        box.addView(progress,-1,a.dp(8));
+        lastCheck = a.words("",12,a.dim);
+        box.addView(lastCheck);
         box.addView(notes);
         a.gap(box, 8);
         box.addView(a.words("Downloads use data. Android may ask you to allow this source and confirm installation. Keep CellScope installed to retain captures and settings.", 12, a.dim));
@@ -84,7 +92,7 @@ final class Updates {
         a.showSheet(box, "Done", () -> { if (settings) a.settings(); else a.info(); });
         Dialog dialog = (Dialog)box.getTag();
         dialog.getWindow().setLayout(Math.min(a.dp(480),a.getResources().getDisplayMetrics().widthPixels-a.dp(26)),
-            Math.min(a.dp(594),(int)(a.getResources().getDisplayMetrics().heightPixels*.86)));
+            Math.min(a.dp(620),(int)(a.getResources().getDisplayMetrics().heightPixels*.86)));
     }
 
     void paint() {
@@ -97,6 +105,11 @@ final class Updates {
             "Check on app launch at most once a day. You choose when to download.",
             "On launch, check daily, download over Wi-Fi or mobile data and open the Android installer when idle."}[mode()]);
         status.setText(message);
+        long time = a.pref().getLong("lastUpdateCheck", 0);
+        lastCheck.setText(time == 0 ? "No checks on record" : "Last checked   ·   " +
+            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(new Date(time)));
+        progress.setVisibility(busy ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
+        progress.setIndeterminate(latest == null);
         notes.removeAllViews();
         if (latest != null) {
             a.gap(notes, 10);
@@ -184,13 +197,17 @@ final class Updates {
         IO.execute(() -> {
             try {
                 ByteArrayOutputStream data = new ByteArrayOutputStream();
-                fetch(API, data, 512 * 1024);
+                fetch(API, data, 512 * 1024, null);
                 Release r = new Release(new JSONObject(data.toString("UTF-8")));
                 a.runOnUiThread(() -> {
                     if (a.isDestroyed()) return;
                     busy = false;
                     latest = r;
-                    if (mode() != 0) a.pref().edit().putLong("updateTime",System.currentTimeMillis()).apply();
+                    SharedPreferences.Editor edit = a.pref().edit();
+                    long now = System.currentTimeMillis();
+                    edit.putLong("lastUpdateCheck",now);
+                    if (mode() != 0) edit.putLong("updateTime",now);
+                    edit.apply();
                     message = newer() ? "Latest version   ·   " + r.name :
                         compare(r.name, version()) == 0 ? "You're up to date   ·   " + r.name : "Latest release   ·   " + r.name + "   /   Older build";
                     paint();
@@ -220,13 +237,17 @@ final class Updates {
         final Release r = latest;
         busy = true;
         ready = false;
-        message = "Downloading and verifying " + r.name + "…";
+        if (automatic && !showing()) open(true);
+        if (progress != null) progress.setProgress(0);
+        message = "Downloading " + r.name + "…";
         paint();
         IO.execute(() -> {
             File temp = new File(a.getCacheDir(), "update.part");
             try {
                 try (OutputStream out = new BufferedOutputStream(new FileOutputStream(temp))) {
-                    fetch(r.url, out, r.size);
+                    fetch(r.url, out, r.size, percent -> a.runOnUiThread(() -> {
+                        if (progress != null && busy) progress.setProgress(percent);
+                    }));
                 }
                 File apk = UpdateFile.file(a);
                 if (!temp.renameTo(apk)) throw new IOException();
@@ -238,7 +259,7 @@ final class Updates {
                     ready = true;
                     message = "Verified   ·   SHA-256 and app signature";
                     paint();
-                    if (foreground() && (automatic ? mode() == 2 : showing())) install();
+                    if (foreground() && showing() && (!automatic || mode() == 2)) install();
                 });
             } catch (Exception e) { UpdateFile.file(a).delete(); fail(e); }
             finally { temp.delete(); }
@@ -310,7 +331,7 @@ final class Updates {
         }
     }
 
-    static void fetch(String source, OutputStream out, int max) throws IOException {
+    static void fetch(String source, OutputStream out, int max, java.util.function.IntConsumer notify) throws IOException {
         URL url = new URL(source);
         for (int i=0; i<5; i++) {
             if (!"https".equals(url.getProtocol()) || !Arrays.asList("api.github.com","github.com",
@@ -332,10 +353,15 @@ final class Updates {
                 if (code != 200) throw new IOException();
                 try (InputStream in = c.getInputStream()) {
                     byte[] buffer = new byte[32768];
-                    int total = 0;
+                    int total = 0, last = -1;
                     for (int n; (n=in.read(buffer)) != -1;) {
                         if ((total+=n) > max) throw new SecurityException();
                         out.write(buffer,0,n);
+                        int percent = (int)(100L*total/max);
+                        if (notify != null && percent != last) {
+                            notify.accept(percent);
+                            last = percent;
+                        }
                     }
                 }
                 return;

@@ -1,6 +1,6 @@
 ![CellScope RF Analyzer • Android + HackRF One](docs/images/cellscope.png)
 
-<p align="center"><kbd>CELLSCOPE 3.5.1</kbd>　<kbd>BUILD 24</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
+<p align="center"><kbd>CELLSCOPE 3.5.2</kbd>　<kbd>BUILD 25</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
 
 [**Download APK**](https://github.com/viruskrew/CellScope/releases/latest) · [Report a bug](https://github.com/viruskrew/CellScope/issues/new/choose)
 
@@ -180,7 +180,7 @@ RF measurements work offline. Software update connects to GitHub for release met
 
 ## Software update
 
-Open **Settings → Software update** or tap **Software update** in **About**. The selection saves immediately, independently of the RF Auto-save switch.
+Open **Settings → Software update** or tap **Software update** in **About**. The selection saves immediately, independently of the RF Auto-save switch. Last checked shows the local time of the most recent successful request. Tap What’s new to read every item in your current theme.
 
 | Mode | When CellScope contacts GitHub | What happens next |
 |---|---|---|
