@@ -108,12 +108,14 @@ Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 
 
 **Span** · 0.25 / 0.5 / 1 / 2 / 4 / 6 / 8 / 10 / 12 / 16 MHz. The 16 MHz view extends past the nominal 12 MHz filter.
 
-| Gain | Preamp | LNA | VGA |
-|---|---:|---:|---:|
-| High | +14 dB | 32 dB | 32 dB |
-| Medium | — | 24 dB | 20 dB |
-| **Standard** | — | 16 dB | 16 dB |
-| Low | — | 8 dB | 10 dB |
+| Preset | LNA / VGA | AMP |
+| --- | --- | --- |
+| High | 32 / 32 | +14 |
+| Medium | 24 / 20 | Off |
+| Standard | 16 / 16 | Off |
+| Low | 8 / 10 | Off |
+
+AMP is the RF preamp. All gain values are in dB.
 
 **Spectrum scale** · Use 0 dB as a starting point, +10 or +20 for faint detail and −10 for strong peaks. This affects Spectrum and Waterfall colors and levels only. Receiver gain stays the same.
 
@@ -154,11 +156,9 @@ Drag a lower corner to resize a card. Hold a chart to move it. **Edit** lets you
 
 **Capture** saves a preview, readings and the measurement setup in **Library**. **Resume** starts a new measurement with that setup. Captures do not contain a continuous I/Q recording.
 
-| Mode | Saved data | Compare and export |
-|---|---|---|
-| Live | Levels, trend and last spectrum frame | Solid A and dashed B. Match center and span for spectrum. CSV includes smoothed samples. |
-| Hunt | Entire selected list, including rows off screen | Compare measured bands with matching center and span. One CSV row per band. |
-| Dual | Both slots, even in Focus | Match by center and span. One CSV row per slot. Resume restores the fixed pair and speed. |
+- **Live** saves levels, the trend and the last spectrum frame. Compare A (solid) with B (dashed). Match center and span for spectrum comparisons. CSV includes smoothed samples.
+- **Hunt** saves every selected band, including rows off screen. Compare measured bands with the same center and span. CSV contains one row per band.
+- **Dual** saves both slots even in Focus. Compare by center and span, or export one CSV row per slot. Resume restores the fixed pair and speed.
 
 ### Reading a comparison and deleting files safely
 
@@ -221,11 +221,9 @@ RF measurements work offline. Use the receiver only where you have permission to
 
 Open **Software update** from Settings or About. Tap **What’s new** for release notes. The update mode saves independently of RF Auto-save. Last checked shows the most recent successful request.
 
-| Mode | When CellScope contacts GitHub | What happens next |
-|---|---|---|
-| **Manual** (default) | When you tap Check for updates | Choose Download update to continue. |
-| **Check only** | On launch, once a day after a successful check | A notice tells you when a new release is available. You choose when to download. |
-| **Auto update** | On launch on the same daily schedule | While idle, CellScope downloads the update over Wi-Fi or mobile data and opens the Android installer. |
+- **Manual** (default) · Tap **Check for updates**, then **Download update** when ready.
+- **Check only** · Checks at launch, once a day after a successful check. A notice lets you choose when to download.
+- **Auto update** · Uses the same daily schedule. While idle, CellScope downloads over Wi-Fi or mobile data and opens the Android installer.
 
 1. Stop reception before updating. Keep CellScope in the foreground during download.
 2. CellScope verifies the APK size, SHA-256 digest, package name, newer build number and signing certificate.
@@ -251,11 +249,7 @@ Install JDK 17 on PATH, Android SDK Platform 35 and Build Tools 35.0.0 under `%L
 .\Build.cmd --quiet
 ```
 
-The build writes `CellScope.apk`. With ADB available and a phone authorized for debugging, install it with the following command.
-
-```powershell
-adb install -r .\CellScope.apk
-```
+To install the build on a phone authorized for USB debugging, run `adb install -r CellScope.apk`.
 
 Local builds use a development key and cannot update the official APK. Keep the same key for subsequent local builds. Keep signing keys private. ADB is optional for everyday reception.
 
@@ -264,10 +258,19 @@ Local builds use a development key and cannot update the official APK. Keep the 
 
 ## More projects
 
-| | From the same workbench |
-|:---:|:---|
-| [<img src="docs/images/airscanner.png" width="88" alt="AirScanner">](https://github.com/viruskrew/AirScanner) | **[AirScanner](https://github.com/viruskrew/AirScanner)** · Android + XIAO ESP32-C3<br>Looking for a Bluetooth Low Energy device? Pick a nearby advertiser and follow its RSSI on a live meter and trace as you move the external antenna. |
-| [<img src="docs/images/kat-mobile.svg" width="88" alt="KAT-Mobile">](https://github.com/KaraZajac/KAT-Mobile) | **[KAT-Mobile](https://github.com/KaraZajac/KAT-Mobile)** · Android + HackRF<br>Save radio captures from your own remotes, search the signal library and compare waveforms side by side. [My Android contribution](https://github.com/KaraZajac/KAT-Mobile/pull/3) |
+<p align="center">
+  <a href="https://github.com/viruskrew/AirScanner"><img src="docs/images/airscanner.png" width="76" alt="AirScanner"><br><b>AirScanner</b></a><br>
+  Android · XIAO ESP32-C3
+</p>
+
+Select a nearby Bluetooth LE device and follow its signal strength on a live meter and trend as you move the external antenna.
+
+<p align="center">
+  <a href="https://github.com/KaraZajac/KAT-Mobile"><img src="docs/images/kat-mobile.svg" width="76" alt="KAT-Mobile"><br><b>KAT-Mobile</b></a><br>
+  Android · HackRF
+</p>
+
+Save radio captures from your own remotes, search the signal library and compare waveforms side by side. [My Android contribution](https://github.com/KaraZajac/KAT-Mobile/pull/3)
 
 **A big shout-out to Kara [@KaraZajac](https://github.com/KaraZajac)** 👋 Your [KAT](https://github.com/KaraZajac/KAT) toolkit is what I brought to Android with KAT-Mobile. Thanks for giving me a reason to keep the HackRF plugged in long after midnight.
 
