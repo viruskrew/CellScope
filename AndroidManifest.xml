@@ -4,9 +4,10 @@
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
+<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
 <application android:label="CellScope" android:allowBackup="false" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar">
 <provider android:name="app.cookietools.cellscope.UpdateFile" android:authorities="app.cookietools.cellscope2.update" android:exported="false" android:grantUriPermissions="true"/>
-<activity android:name="app.cookietools.cellscope.Scope" android:launchMode="singleTop" android:screenOrientation="portrait" android:exported="true">
+<activity android:name="app.cookietools.cellscope.Scope" android:launchMode="singleTop" android:screenOrientation="fullUser" android:configChanges="orientation|screenSize|smallestScreenSize" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 <intent-filter><action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/></intent-filter>
 <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/hackrf"/>

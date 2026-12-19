@@ -37,11 +37,11 @@ final class Options33 {
     }
     void show(Scope a){
         LinearLayout box=a.sheet("Hunt & tools","Choose what appears in the scanner");
-        a.header(box,"RANKING","Top 3 stays live");
+        a.header(box,"RANKING","Default sort");
         int[] modeChoice=a.chips(box,MODES,3,mode);
         box.addView(a.words("Smart moves a band up after a 3 dB lead on two full passes. Fixed keeps band order. Touch pauses automatic moves for 3 seconds.",12,a.dim));
         a.gap(box,10);
-        Switch sorts=a.option(box,"Sorting controls","Show ranking, frequency and name tabs",sort);
+        Switch sorts=a.option(box,"Sorting controls","Show ranking, MHz, name and burst tabs",sort);
         Switch marks=a.option(box,"Favorites","Show stars and the favorites filter",stars);
         Switch only=a.option(box,"Hunt favorites only","Scan only starred bands enabled in Bands. Applies to new scans.",favorites);
         Runnable sync=()->{

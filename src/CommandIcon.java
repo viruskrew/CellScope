@@ -22,10 +22,19 @@ final class CommandIcon extends Drawable {
         int state=c.save();Rect r=getBounds();
         c.translate(r.left,r.top);c.scale(r.width()/32f,r.height()/32f);
         pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.7f);
-        if(theme==0){
+        int style=theme==10?Skin.customAvatar:theme;
+        if(style==4||style==6||style==9){
+            c.drawCircle(16,16,14,pen);
+        }else if(style==5){
+            lines(c,2,16,8,3,24,3,30,16,24,29,8,29,2,16);
+        }else if(style==7){
+            c.drawRoundRect(3,4,29,28,7,7,pen);
+        }else if(style==8){
+            lines(c,9,3,3,3,3,29,9,29);lines(c,23,3,29,3,29,29,23,29);
+        }else if(style==0){
             c.drawRoundRect(3,6,29,28,5,5,pen);
             c.drawLine(16,3,16,6,pen);c.drawLine(1,14,1,20,pen);c.drawLine(31,14,31,20,pen);
-        }else if(theme==1){
+        }else if(style==1){
             lines(c,4,18,4,3,11,8,21,8,28,3,28,18);
             c.drawArc(4,7,28,29,0,180,false,pen);
         }else{

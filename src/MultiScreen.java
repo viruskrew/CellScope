@@ -15,6 +15,7 @@ final class MultiScreen extends Dialog {
     final double[] marks;final boolean[] clips;
     final boolean[] flags;
     final Button[] gainKeys=new Button[5];
+    Button burst;
     Button lock;final Button sound,vib,shot,mark;
     int[] slots;
     boolean scanning,locked;
@@ -36,11 +37,12 @@ final class MultiScreen extends Dialog {
         root=a.column();root.setBackgroundColor(a.bg);root.setPadding(a.dp(8),a.dp(6),a.dp(8),a.dp(8));
         LinearLayout top=a.row();top.addView(new Skin.Avatar(a,a.theme),a.dp(36),a.dp(36));
         TextView title=a.text("DUAL  /  RF",17,a.ink);title.setTypeface(Skin.font(a.theme));
-        a.put(top,title,2,41);
+        a.put(top,title,1.45f,41);
+        burst=a.btn("Bursts",a.field::burstView);burst.setTextColor(a.mint());a.put(top,burst,1,39);
         lock=a.btn("Lock",()->{if(locked){a.toast("Hold Unlock");return;}locked=true;lock.setText("Unlock");a.toast("Hold Unlock to release");});
         lock.setOnLongClickListener(v->{locked=false;lock.setText("Lock");return true;});
         a.put(top,lock,1,39);root.addView(top);
-        info=a.text("",12,a.mint());root.addView(info,-1,a.dp(26));
+        info=a.text("",12,a.mint());info.setMaxLines(1);info.setAutoSizeTextTypeUniformWithConfiguration(8,12,1,2);root.addView(info,-1,a.dp(26));
         phone=a.text("",12,a.dim);if(flags[6])root.addView(phone,-1,a.dp(22));
         if(flags[13]){
             LinearLayout gain=a.row();
@@ -118,6 +120,13 @@ final class MultiScreen extends Dialog {
         now=SystemClock.elapsedRealtime();
         String status=scanning?"SWEEP  "+a.mhz(a.freq)+" MHz":focus>=0?"FOCUS "+(char)('A'+focus)+"  ·  Tap to return":(a.cycle.auto?"AUTO":"FIXED")+"  ·  "+HuntStats.SPEED[a.speed];
         if(a.options.autoStop)status+="  ·  Stop "+a.countdown();else if(flags[7])status+="  ·  "+a.duration();
+        Bursts tracker=a.bursts;
+        if(tracker!=null)synchronized(tracker){
+            int hits=tracker.total();
+            burst.setText(hits==0?"Bursts":"Bursts "+hits);
+            if(!scanning&&tracker.hop&&tracker.smart)status=(tracker.preferred<0?"1:1":a.mhz(tracker.centers[tracker.preferred])+" ×"+tracker.weight)+"  ·  "+status;
+        }
+        status=(a.field.parallel?"PAR  ·  ":"HOP  ·  ")+status;
         info.setText(a.autoGain?"AGC "+a.gainTitle()+"  ·  "+status:status);
         phone.setText(a.batteryText+"  ·  "+a.meter.label());
         shot.setAlpha(ready()?1f:.42f);mark.setAlpha(ready()?1f:.42f);
@@ -157,6 +166,13 @@ final class MultiScreen extends Dialog {
             word(c,(char)('A'+slot)+"  "+a.mhz(a.SCAN_KHZ[i])+" MHz",14,24,16,accent,Paint.Align.LEFT);
             String state=!valid?"WAIT":String.format(Locale.US,"%.1fs",Math.max(0,now-a.seen[i])/1000.);
             word(c,(valid&&clips[i]?"CLIP  ":high?"TOP  ":"")+state,330,24,12,valid&&clips[i]?0xffff938b:high?accent:a.dim,Paint.Align.RIGHT);
+            if(valid&&a.bursts!=null&&h>175)synchronized(a.bursts){
+                Bursts.Band channel=a.bursts.bands[i];
+                if(channel.total>0){
+                    long age=(now-channel.events.peek().at)/1000;
+                    word(c,channel.total+" bursts   "+Math.max(0,age)+"s ago",330,44,11,accent,Paint.Align.RIGHT);
+                }
+            }
             boolean big=focus>=0&&h>365;
             float y=big?h*.35f:h*.51f,x=big?172:76;
             float rad=big?103:Math.max(23,Math.min(55,(h-66)*.47f));
@@ -177,7 +193,15 @@ final class MultiScreen extends Dialog {
             }
             if(valid&&!Double.isNaN(marks[i]))word(c,String.format(Locale.US,"Δ %+.1f dB",db-marks[i]),15,h-12,12,a.gold,Paint.Align.LEFT);
             else word(c,flags[10]?"Hold to mark":"RF LEVEL",15,h-12,11,a.dim,Paint.Align.LEFT);
-            if(flags[4]&&valid&&!a.lean()){
+            if(valid&&!a.lean()&&a.studio.get("mini",1)==1){
+                path.reset();float[] trace=a.field.dual[slot];
+                for(int j=0;j<trace.length;j++){
+                    float height=Math.max(8,Math.min(72,h-base-55));
+                    float px=150+j*.94f,py=h-10-height*Spectrum.display(trace[j],a.zoom);
+                    if(j==0)path.moveTo(px,py);else path.lineTo(px,py);
+                }
+                p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.25f);c.drawPath(path,p);
+            }else if(flags[4]&&valid&&!a.lean()){
                 int k=0;path.reset();
                 for(double z:a.huntStats.history[i]){
                     float tx=151+k++*7.5f,ty=h-9-(float)Math.max(0,Math.min(22,11+(z-db)*1.3));

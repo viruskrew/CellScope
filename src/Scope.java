@@ -30,10 +30,10 @@ public class Scope extends Activity {
  String usb=""; int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
  int mint(){return Skin.accents[theme];}
  GradientDrawable shape(int c,int border){return Skin.tile(theme,c,border,getResources().getDisplayMetrics().density);}
- TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setGravity(17);return v;}
+ TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size*(studio==null?1:studio.font()));v.setTextColor(color);v.setGravity(17);return v;}
  LinearLayout row(){LinearLayout r=new LinearLayout(this);r.setGravity(17);return r;}
  void put(LinearLayout r,View v,float weight,int height){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(height),weight);p.setMargins(dp(3),0,dp(3),0);r.addView(v,p);}
- Button btn(String s,Runnable f){Button b=new Button(this);b.setAllCaps(theme!=1);b.setTypeface(Skin.font(theme));b.setTextSize(12);b.setPadding(0,0,0,0);b.setText(s);b.setStateListAnimator(null);b.setTextColor(ink);b.setBackground(shape(panel,line));b.setOnClickListener(v->f.run());return b;}
+ Button btn(String s,Runnable f){Button b=new Button(this);b.setAllCaps(theme!=1);b.setTypeface(Skin.font(theme));b.setTextSize(12);b.setMaxLines(2);b.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,2);b.setPadding(0,0,0,0);b.setText(s);b.setStateListAnimator(null);b.setTextColor(ink);b.setBackground(shape(panel,line));b.setOnClickListener(v->f.run());return b;}
  int strength=1,sensitivity=1,errors;
  String lastError="None";
  void menuItem(LinearLayout box,String name,String description,Runnable run){
@@ -59,7 +59,7 @@ public class Scope extends Activity {
  }
  Button captureButton;
  final Runnable limitSession=()->{
-  if(running&&options.autoStop){event("Auto Stop reached");stop();toast("Auto Stop · session complete");}
+  if(running&&options.autoStop){event("Auto Stop reached");finishHunt();toast("Auto Stop · session complete");}
  };
  String alertText="";
  long alertUntil;
@@ -92,14 +92,16 @@ public class Scope extends Activity {
  Updates updates;
  void settings(){
   LinearLayout box=sheet("Settings","CellScope "+updates.version());
+  studio.search(box);menuItem(box,"Field tools","Precision Finder, bursts, spectrum, maps and RF Lab",field::tools);
   menuItem(box,"Appearance & layout",full?"Zoom dashboard":"Live dashboard",this::appearance);
+  menuItem(box,"Performance & audio",Studio.PERF[field.mode()]+"  ·  Live speed, FFT, history, sound and Dual",field::options);
   menuItem(box,"Signal & display","Auto-save, peak hold and timer",this::displayOptions);
   menuItem(box,"Sound & vibration","Intensity, response and test",this::feedback);
   menuItem(box,"Hunt & tools",Options33.MODES[options.mode]+"  ·  "+(options.favorites?"Favorites only":"Selected bands"),()->options.show(this));
   menuItem(box,"Dual",multi.opt[0]?"Two meters  ·  "+HuntStats.SPEED[multi.speed]:"Off",()->multi.settings(this));
   menuItem(box,"Band manager",selection().centers.length+" in next Hunt",this::bandManager);
   menuItem(box,"USB & connection",usb,this::diagnostics);
-  menuItem(box,"Battery & performance",lean()?"Saver on · RF only":saver?"Saver on · Waterfall hidden":batteryText,this::batteryOptions);
+  menuItem(box,"Battery & performance",lean()?"Saver on · RF only":saver?"Saver on · Waterfall hidden":board().size[3]==0?"Saver off · Waterfall hidden in Edit":"Saver off · Saved layout",this::batteryOptions);
   menuItem(box,"Pictures & exports","Manage saved PNG, CSV, JSON and TXT files",()->new FileShelf(this).open());
   menuItem(box,"App log",(AppLog.store(this).getBoolean("enabled",true)?"On":"Off")+"  ·  View, export or clear events",()->AppLog.show(this));
   menuItem(box,"Profiles & backup","Save, load, export or import",this::profiles);
@@ -112,7 +114,7 @@ public class Scope extends Activity {
  }
  void appearance(){
   LinearLayout box=sheet("Appearance","Home and Zoom have separate layouts");
-  menuItem(box,"Theme",Skin.names[theme],this::themes);
+  menuItem(box,"Theme Studio",Skin.names[theme],this::themes);
   menuItem(box,"Edit layout","Drag a card to move it or its corner to resize",()->{
    if(lean()){batteryOptions();return;}
    if(locked){toast("Turn off Layout lock first");return;}
@@ -128,7 +130,7 @@ public class Scope extends Activity {
  }
  void displayOptions(){
   LinearLayout box=sheet("Signal & display","Live measurements");
-  Switch auto=option(box,"Auto-save config","Remember tuning, gain, scale and card layouts",autosave);
+  Switch auto=option(box,"Auto-save config","Remember tuning, gain, scale and card layouts. Other settings save independently.",autosave);
   header(box,"STARTUP GAIN","Next launch");
   int[] preferred=chips(box,new String[]{"Remember","Auto","High","Medium","Standard","Low"},3,pref().getInt("startupGain",0));
   block(box,"Auto gain","Reduces overload, then raises gain after sustained weak input. ≈dBFS estimates the level at Standard gain.");
@@ -140,21 +142,29 @@ public class Scope extends Activity {
    saveRF();saveDeck();layout();
   });
  }
+ void applyPower(boolean enabled,boolean only){
+  saver=enabled;rfOnly=only;field.applyRate();
+  if(saver)editing=false;
+  if(vibPaused()&&motor!=null)motor.cancel();
+  pref().edit().putBoolean("rfOnly",rfOnly).putBoolean("pauseVib",pauseVib)
+    .putBoolean("battery",battery).putBoolean("saver",saver).apply();
+ }
  void batteryOptions(){
-  LinearLayout box=sheet("Battery & performance",batteryText);
+  LinearLayout box=sheet("Battery & performance","Live power and display preferences");
   Switch bat=option(box,"Battery monitor","Charge, temperature and current. Always visible in Zoom.",battery);
-  Switch eco=option(box,"Battery saver","Hides Waterfall and stops its processing. Screen brightness and receiver speed stay unchanged.",saver);
+  Switch eco=option(box,"Battery saver","Right = ON. Stops Waterfall and slows Live updates to 200 ms. Left = OFF. Restores your layout and previous speed. Brightness stays unchanged.",saver);
   Switch only=option(box,"RF only in Battery saver","Also hide Trend and Spectrum. Hunt results and saved readings stay available.",rfOnly);
   Switch quiet=option(box,"Pause vibration in Battery saver","Keep your chosen intensity and restore pulses when Battery saver is off.",pauseVib);
+  TextView state=text("",13,mint());box.addView(state,-1,dp(44));
+  Runnable describe=()->state.setText(eco.isChecked()?(only.isChecked()?"ON  ·  RF only":"ON  ·  Eco  ·  Waterfall off"):
+    "OFF  ·  "+Studio.PERF[PowerMode.normal(studio.get("performance",6))]+(board().size[3]==0?"  ·  Waterfall hidden in Edit":huntMode?"  ·  Paused during scan":"  ·  Waterfall enabled"));
+  for(Switch sw:new Switch[]{eco,only})sw.setOnCheckedChangeListener((v,on)->{((Runnable)sw.getTag()).run();describe.run();});
+  describe.run();
   block(box,"Phone   "+meter.label(),"Net battery current over recent samples. + means charging. Includes the whole phone and USB accessories.");
   block(box,Spectrum.loaded?"Accelerated FFT":"Java FFT",String.format(Locale.US,"%.1f MB/s processed. Stop reception to reduce power use.",running?usbRate:0));
   showSheet(box,"Apply",()->{
-   battery=bat.isChecked();saver=eco.isChecked();
-   rfOnly=only.isChecked();pauseVib=quiet.isChecked();
-   if(lean())editing=false;
-   if(vibPaused()&&motor!=null)motor.cancel();
-   pref().edit().putBoolean("rfOnly",rfOnly).putBoolean("pauseVib",pauseVib)
-     .putBoolean("battery",battery).putBoolean("saver",saver).apply();
+   battery=bat.isChecked();pauseVib=quiet.isChecked();
+   applyPower(eco.isChecked(),only.isChecked());
    layout();
   });
  }
@@ -234,7 +244,8 @@ public class Scope extends Activity {
 
 
  Dashboard normal,focus;
- boolean editing,locked,screenLock,frozen,peakHold=true,night,timer,reconnect=true;
+ volatile boolean frozen;
+ boolean editing,locked,screenLock,peakHold=true,night,timer,reconnect=true;
  long started,elapsed;
  TextView clockView;
  Button freezeBtn;
@@ -319,17 +330,17 @@ public class Scope extends Activity {
     item.addView(btn("Show "+Dashboard.labels[id],()->{board().resize(id,2);saveDeck();rebuild();}),-1,dp(42));continue;
    }
    FrameLayout frame=new FrameLayout(this);
-   int unit=Math.max(1,dp(base[id]*fit));
+   int unit=Math.max(1,dp(base[id]*fit*new float[]{1,.88f,1.15f}[studio.get("size",2)]));
    int h=unit*board().percent[id]/100;
    item.addView(frame,-1,h);
    View face;
    if(id==4){
     face=ranks;
     for(Rank rank:topBtns)rank.getLayoutParams().height=Math.max(dp(32),h-dp(8));
-    
+
    }else{
     face=new View(this){protected void onDraw(Canvas c){plot.drawCard(c,id,getWidth(),getHeight());}};
-    face.setContentDescription(Dashboard.labels[id]);views[id]=face;
+    face.setContentDescription(Dashboard.labels[id]);face.setOnClickListener(v->field.expand(id));views[id]=face;
    }
    frame.addView(face,new FrameLayout.LayoutParams(-1,-1));
    if(!locked&&!lean()){
@@ -389,7 +400,7 @@ public class Scope extends Activity {
         if(target!=board().position(id)){board().move(id,target);saveDeck();rebuild();}
         else if(!instant&&!editing&&Math.abs(dy)<dp(10)){editing=true;layout();}
        }
-      }
+      }else if(!instant&&e.getActionMasked()==MotionEvent.ACTION_UP&&Math.abs(e.getRawY()-down)<dp(10))v.performClick();
     }
     return true;
    }
@@ -448,10 +459,10 @@ public class Scope extends Activity {
  }
  String[] flags={"auto","battery","full","soundOn","vib","night","timer","reconnect","peak","locked"};
  String[] numbers={"freq","width","ampOn","lna","gain","zoom","theme","strength","sensitivity"};
- int[] limits={6000000,9,1,5,31,3,4,2,2};
+ int[] limits={6000000,9,1,5,31,3,10,2,2};
  String snapshot(){
   try{
-   org.json.JSONObject o=new org.json.JSONObject();o.put("format","CellScope3");o.put("smartGain",autoGain);o.put("startupGain",pref().getInt("startupGain",0));o.put("options33",options.save());o.put("multi34",multi.save());o.put("starOrder",pref().getString("starOrder",""));o.put("huntSpeed",speed);o.put("huntSort",pref().getInt("huntSort",0));
+   org.json.JSONObject o=new org.json.JSONObject();o.put("format","CellScope3");o.put("studio4",studio.json());o.put("smartGain",autoGain);o.put("startupGain",pref().getInt("startupGain",0));o.put("options33",options.save());o.put("multi34",multi.save());o.put("starOrder",pref().getString("starOrder",""));o.put("huntSpeed",speed);o.put("huntSort",pref().getInt("huntSort",3));
    for(String key:new String[]{"huntStars","huntPins"})o.put(key,new org.json.JSONArray(pref().getStringSet(key,Collections.emptySet())));o.put("saver",saver);o.put("rfOnly",rfOnly);o.put("pauseVib",pauseVib);
    boolean[] f={autosave,battery,full,soundOn,vibration,night,timer,reconnect,peakHold,locked};
    int[] n={huntMode?manualFreq:freq,width,ampOn,lna,gain,zoom,theme,strength,sensitivity};
@@ -466,11 +477,12 @@ public class Scope extends Activity {
    org.json.JSONObject o=new org.json.JSONObject(data);
    if(!"CellScope3".equals(o.getString("format")))throw new Exception();
    SharedPreferences.Editor e=pref().edit();
+   e.putString("studio4",o.has("studio4")?o.getJSONObject("studio4").toString():"{}");
    e.putString("multi34",new MultiSetup(o.optString("multi34","{}")).save()).putString("starOrder",o.optString("starOrder",""));
    e.putBoolean("smartGain",o.optBoolean("smartGain")).putInt("startupGain",Math.max(0,Math.min(5,o.optInt("startupGain"))));
    e.putString("options33",new Options33(o.optString("options33","{}")).save());
    e.putInt("huntSpeed",Math.max(0,Math.min(2,o.optInt("huntSpeed",1))));
-   e.putInt("huntSort",Math.max(0,Math.min(2,o.optInt("huntSort",0))));
+   e.putInt("huntSort",Math.max(0,Math.min(3,o.optInt("huntSort",0))));
    for(String key:new String[]{"huntStars","huntPins"}){
     org.json.JSONArray ids=o.optJSONArray(key);Set<String> saved=new HashSet<>();
     if(ids!=null)for(int i=0;i<ids.length();i++){
@@ -529,12 +541,8 @@ public class Scope extends Activity {
   return new java.text.SimpleDateFormat("dd MMM yyyy  ·  HH:mm:ss",Locale.US).format(new Date(time));
  }
  java.io.File captureDir(){return new java.io.File(getFilesDir(),"sessions");}
- void capture(){
-  if(writing){toast("Saving capture…");return;}
-  if(!plot.valid){toast("Start a measurement first");return;}
-  long time=System.currentTimeMillis();
-  final org.json.JSONObject record;
-  try{
+ org.json.JSONObject captureRecord(long time)throws Exception{
+   org.json.JSONObject record;
    record=new org.json.JSONObject(snapshot());
    record.put("multi",multiScreen!=null);
    record.put("time",time).put("center",freq).put("span",activeWidth()).put("hunt",huntMode)
@@ -565,9 +573,25 @@ public class Scope extends Activity {
      if(Double.isFinite(multiScreen.marks[i]))row.put(multiScreen.marks[i]);else row.put(org.json.JSONObject.NULL);
      row.put(multiScreen.clips[i]);if(multiScreen.clips[i])record.put("clip",true);
     }
+    if(multiScreen==null&&huntLog!=null){
+     HuntBursts.Hit hit=huntLog.hits[i];
+     if(hit.count>0)row.put(new org.json.JSONObject().put("rise",hit.rise).put("count",hit.count)
+      .put("at",time-(SystemClock.elapsedRealtime()-hit.time)).put("raw",hit.peak)
+      .put("gain",hit.gain<0?"Manual":AutoGain.NAMES[hit.gain]));
+    }
     scanned.put(row);
    }
    record.put("selected",scanned).put("huntSpeed",speed);
+   return record;
+ }
+ void capture(){
+  if(writing){toast("Saving capture…");return;}
+  boolean held=scanner!=null&&scanner.stopped&&scanner.record!=null;
+  if(!plot.valid&&!held){toast("Start a measurement first");return;}
+  long time=System.currentTimeMillis();
+  final org.json.JSONObject record;
+  try{
+   record=held?new org.json.JSONObject(scanner.record.toString()).put("time",time):captureRecord(time);
   }catch(Exception e){toast("Could not read this frame");return;}
   View surface=multiScreen!=null?multiScreen.root:scanner==null?main:scanner.root;
   Bitmap image=Bitmap.createBitmap(surface.getWidth(),surface.getHeight(),Bitmap.Config.ARGB_8888);
@@ -681,6 +705,10 @@ public class Scope extends Activity {
        (row.isNull(6)?"":"\nMark "+plot.fmt(row.optDouble(6))+" dBFS")+(row.optBoolean(7)?"   CLIP":""));
      continue;
     }
+    org.json.JSONObject hit=row.optJSONObject(6);
+    if(hit!=null)detail.append("Burst +").append(plot.fmt(hit.optDouble("rise"))).append(" dB  ·  ")
+     .append(android.text.format.DateFormat.format("HH:mm:ss",hit.optLong("at"))).append("  ·  ")
+     .append(hit.optString("gain")).append("  ×").append(hit.optInt("count")).append("\n");
     if(row.length()>3)detail.append(row.optString(3)).append("\n");
     detail.append(mhz(row.optInt(0))).append(" MHz  /  ").append(choices[row.optInt(1)]).append("   ").append(!row.isNull(2)?plot.fmt(row.optDouble(2))+" dBFS":"—").append(!row.isNull(4)?"  ·  Peak "+plot.fmt(row.optDouble(4)):"").append("\n");
    }
@@ -728,6 +756,26 @@ public class Scope extends Activity {
  HuntPlan plan;
  HuntStats huntStats;
  HuntScreen scanner;
+ HuntBursts huntLog;
+ boolean burstRank;
+ void finishHunt(){
+  if(!running||!huntMode||cycle!=null){stop();return;}
+  if(scanner==null)showScanner();
+  HuntScreen result=scanner;
+  if(result!=null&&options.capture&&plot.valid)try{result.record=captureRecord(System.currentTimeMillis());}
+  catch(Exception e){toast("Unable to hold capture");}
+  scanner=null;
+  stop();
+  scanner=result;
+  if(result!=null)result.review();
+ }
+ void huntSample(int i,int preset,long now,double db,boolean clip){
+  if(huntLog.hits[i].sample(preset,now,db,clip,huntLog.trigger)&&burstRank){
+   if(vibration&&!vibPaused()&&now-lastPulse>800){pulse(40,strength);lastPulse=now;}
+   if(soundOn&&tone!=null&&now-lastBeep>800){try{field.audio(db);}catch(Exception ignored){}lastBeep=now;}
+  }
+ }
+ boolean heldBurst(int i){return burstRank&&huntLog!=null&&i<huntLog.hits.length&&huntLog.hits[i].count>0;}
  boolean resumePlan,openScanner;
  volatile int speed=1;
  AtomicInteger receiverCenter;
@@ -803,12 +851,14 @@ public class Scope extends Activity {
  }
 
 
+ Room pendingPlan;
  protected void onActivityResult(int id,int code,Intent data){
   super.onActivityResult(id,code,data);
+  Room receiver=pendingPlan;if(id==55)pendingPlan=null;
   if(code!=RESULT_OK||data==null||data.getData()==null){shot=null;chosenData=null;return;}
   try{
    if(id==FileShelf.PICK){new FileShelf(this).picked(data.getData());return;}
-   if(id==45){
+   if(id==45||id==55){
     android.net.Uri uri=data.getData();
     BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
     try(java.io.InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,opts);}
@@ -818,6 +868,7 @@ public class Scope extends Activity {
     try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
      Bitmap png=BitmapFactory.decodeStream(in,null,opts);
      if(png==null)throw new java.io.IOException();
+     if(id==55){if(receiver!=null)receiver.importPlan(png);return;}
      Dialog old=new Dialog(this);old.requestWindowFeature(Window.FEATURE_NO_TITLE);
      LinearLayout content=column();content.setBackgroundColor(bg);content.setPadding(dp(12),dp(12),dp(12),dp(12));
      content.addView(text("PNG only · No saved RF settings",13,mint()));
@@ -832,6 +883,13 @@ public class Scope extends Activity {
      while((n=in.read(buf))!=-1){if(bytes.size()+n>131072)throw new java.io.IOException();bytes.write(buf,0,n);}
      String json=bytes.toString("UTF-8");confirm("Import these settings and replace the current setup?",()->restore(json));
     }
+   }else if(id==54){
+    android.graphics.pdf.PdfDocument doc=new android.graphics.pdf.PdfDocument();
+    try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
+     android.graphics.pdf.PdfDocument.Page page=doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(shot.getWidth(),shot.getHeight(),1).create());
+     page.getCanvas().drawBitmap(shot,0,0,null);doc.finishPage(page);doc.writeTo(out);
+    }finally{doc.close();}
+    toast("PDF saved");
    }else if(id==42||id==44||id==46||id==47){
     try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
      if(id==42||id==46||id==47)out.write(chosenData.getBytes("UTF-8"));else shot.compress(Bitmap.CompressFormat.PNG,100,out);
@@ -886,7 +944,7 @@ public class Scope extends Activity {
  }
  void indexBands(){installPlan(selection());}
  void installPlan(HuntPlan next){
-  resumePlan=false;huntStats=new HuntStats(next);
+  resumePlan=false;burstRank=false;huntLog=null;huntStats=new HuntStats(next);
   plan=next;SCAN_KHZ=next.centers;scanWidth=next.spans;
   int n=SCAN_KHZ.length;observed=new int[n];bandPeak=new double[n];seen=new long[n];clearTop();
  }
@@ -961,7 +1019,7 @@ public class Scope extends Activity {
  }
 
  UsbManager manager;UsbDevice device;String error;Thread worker;boolean pending,visible;long generation;
- final String action="app.cookietools.cellscope2.USB";
+ String action;
  BroadcastReceiver permission=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
    if(!pending)return;pending=false;refresh();if(device!=null&&manager.hasPermission(device)){if(visible)start();else retry=true;}else {huntMode=false;endMulti();error="USB permission denied";controls();}
  }};
@@ -977,7 +1035,7 @@ public class Scope extends Activity {
   if(buzz&&!vibPaused()&&now-lastPulse>=Math.max(150,interval*(1.42-.42*sensitivity))){pulse(28,strength);lastPulse=now;}
   if(audio&&tone!=null&&now-lastBeep>=interval){
    lastBeep=now;
-   try{tone.startTone(ToneGenerator.TONE_PROP_BEEP,40);}catch(Exception ignored){}
+   try{field.audio(db);}catch(Exception ignored){}
   }
  }
  boolean autoGain;
@@ -1027,7 +1085,7 @@ public class Scope extends Activity {
  void selectTop(int idx,int held){
   int f=held>0?held:topFreqs[idx];
   if(f<=0)return;
-  for(int i=0;i<SCAN_KHZ.length;i++)if(f==SCAN_KHZ[i]&&SystemClock.elapsedRealtime()-seen[i]>=huntStats.expiry(speed)){updateTopList();controls();return;}
+  for(int i=0;i<SCAN_KHZ.length;i++)if(f==SCAN_KHZ[i]&&!heldBurst(i)&&SystemClock.elapsedRealtime()-seen[i]>=huntStats.expiry(speed)){updateTopList();controls();return;}
   for(int i=0;i<SCAN_KHZ.length;i++)if(SCAN_KHZ[i]==f){follow(i);return;}
  }
  void clearTop(){
@@ -1039,11 +1097,12 @@ public class Scope extends Activity {
   for(int i=0;i<seen.length;i++)if(now-seen[i]>=huntStats.expiry(speed))bandPeak[i]=-999;
   Integer[] order=new Integer[SCAN_KHZ.length];
   for(int i=0;i<SCAN_KHZ.length;i++)order[i]=i;
-  Arrays.sort(order,(a,b)->Double.compare(bandPeak[b],bandPeak[a]));
+  Arrays.sort(order,(a,b)->heldBurst(a)||heldBurst(b)?huntLog.compare(a,b):Double.compare(bandPeak[b],bandPeak[a]));
   for(int i=0;i<3;i++){
    if(i>=order.length){topFreqs[i]=0;topDbs[i]=-999;continue;}
    int idx=order[i];
-   if(bandPeak[idx]>-140){topFreqs[i]=SCAN_KHZ[idx];topDbs[i]=bandPeak[idx];}
+   if(heldBurst(idx)){topFreqs[i]=SCAN_KHZ[idx];topDbs[i]=huntLog.hits[idx].rise;}
+   else if(bandPeak[idx]>-140){topFreqs[i]=SCAN_KHZ[idx];topDbs[i]=bandPeak[idx];}
    else{topFreqs[i]=0;topDbs[i]=-999;}
   }
  }
@@ -1057,7 +1116,7 @@ public class Scope extends Activity {
  }
  void startPlan(HuntPlan next){
   if(next.centers.length==0){toast("Select at least one band for Hunt");bandManager();return;}
-  if(running)stop();
+  if(running||scanner!=null)stop();
   installPlan(next);
   bandWidth=scanWidth[0];
   manualFreq=freq;openScanner=true;
@@ -1071,6 +1130,8 @@ public class Scope extends Activity {
    pending=true;controls();
    manager.requestPermission(device,PendingIntent.getBroadcast(this,0,new Intent(action).setPackage(getPackageName()),PendingIntent.FLAG_IMMUTABLE));return;
   }
+  burstRank=huntMode&&cycle==null&&options.sort&&pref().getInt("huntSort",3)==3;
+  if(huntMode&&cycle==null)huntLog=new HuntBursts(plan.centers.length,Bursts.LIMIT[studio.get("burstLimit",3)]);
   if(huntMode){lastMulti=cycle!=null;Arrays.fill(observed,0);huntStats=new HuntStats(plan);clearTop();}
   final UsbDevice d=device;long id=++generation;running=true;brightness();frozen=false;started=SystemClock.elapsedRealtime();prepareSession();getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);usbRate=0;plot.reset();controls();
   event(cycle!=null?"Dual started · "+cycle.count+" slots · "+HuntStats.SPEED[speed]:huntMode?"Hunt started · "+plan.centers.length+" bands · "+HuntStats.SPEED[speed]:"Live started · "+mhz(freq)+" MHz / "+choices[width]);
@@ -1080,11 +1141,20 @@ public class Scope extends Activity {
   gainChanges=0;inputPeak=Double.NaN;
   if(autoGain&&rangeIndex()<0)applyPreset(AutoGain.STANDARD);
   final AutoGain agc=autoGain?new AutoGain(rangeIndex()):null;
-  final int startCenter=doHunt?centers[0]:freq,span=widths[activeWidth()],ampFlag=ampOn,lnaDb=lna*8,vgaDb=gain*2;
+  final int mid=schedule!=null&&!schedule.strongest?Survey.center(centers[0],widths[spans[0]],centers[1],widths[spans[1]]):-1;
+  final boolean parallel=field.parallel=mid>=0&&studio.get("pair",2)!=2;
+  if(schedule!=null&&!parallel&&studio.get("pair",2)==1){toast("Parallel needs a fixed pair within 12 MHz including spans");stop();return;}
+  final int size=field.fft=field.resolution();
+  field.reset();
+  final int startCenter=parallel?mid:doHunt?centers[0]:freq,span=widths[activeWidth()],ampFlag=ampOn,lnaDb=lna*8,vgaDb=gain*2;
+  final Bursts detector=bursts=doHunt&&schedule==null?null:
+    new Bursts(doHunt?centers:new int[]{startCenter},doHunt&&!parallel,autoGain,studio.get("burstLimit",3),studio.get("equalHop",1)==0);
+  if(schedule!=null)detector.select(schedule.slots);
   final AtomicInteger desiredFreq=new AtomicInteger(startCenter);
   final AtomicInteger activeFreq=receiverCenter=new AtomicInteger(startCenter);
   worker=new Thread(()->{
-   Spectrum fft=new Spectrum();
+   Spectrum fft=new Spectrum(size);
+   if(parallel)fft.channels(mid,centers[0],centers[1],widths[spans[1]]);
    try{if(old!=null)old.join();if(Thread.currentThread().isInterrupted())return;HackRf.receive(manager,d,startCenter,ampFlag,lnaDb,vgaDb,desiredFreq,activeFreq,agc,new HackRf.Receiver(){
     int idx=0;
     long start=0,report=0,bytes=0;
@@ -1099,37 +1169,55 @@ public class Scope extends Activity {
       runOnUiThread(()->{if(id==generation)usbRate=rate;});
       bytes=0;report=now;
      }
-     if(doHunt&&activeFreq.get()!=centers[idx])throw new IllegalStateException("Receiver center mismatch");
+     if(doHunt&&!parallel&&activeFreq.get()!=centers[idx])throw new IllegalStateException("Receiver center mismatch");
      if(start==0)start=now;
+     if(parallel&&fft.other==null)fft.other=new Spectrum.Frame();
      fft.add(window,data,len,doHunt?widths[spans[idx]]:span);
-     if(agc!=null && agc.protect(window.db,window.clip,now)){
+     int beforeProtection=agc==null?-1:agc.current();
+     if(agc!=null && agc.protect(parallel?Math.max(window.db,fft.other.db):window.db,window.clip,now)){
       android.util.Log.i("CellScope",window.clip?"AUTO protection: clipping":"AUTO protection: low headroom");
+      if(doHunt&&schedule==null){
+       final int protectedBand=idx,previousGain=beforeProtection;
+       final double level=window.db;final boolean overloaded=window.clip;
+       final long begun=start;
+       runOnUiThread(()->{
+        if(id!=generation||begun<resetTime)return;
+        huntSample(protectedBand,previousGain,now,level,overloaded);updateTopList();controls();
+       });
+      }
       // Restart a partial ranking pass. Never choose a winning pair across presets.
       if(doHunt && (schedule==null || schedule.scanning)){
        if(schedule!=null)schedule.pos=0;
        idx=0;
        desiredFreq.set(centers[0]);
       }
-      fft.reset();window=new Spectrum.Frame();start=0;
+      fft.reset();fft.other=null;window=new Spectrum.Frame();start=0;
       return;
      }
-     if(window.blocks==0||now-start<(doHunt?HuntStats.WINDOWS[speed]:100))return;
-     final Spectrum.Frame frame=window;
+     if(window.blocks==0||now-start<(doHunt?HuntStats.WINDOWS[speed]:field.period()))return;
+     final Spectrum.Frame frame=window,second=fft.other;fft.other=null;
      final int band=idx;
      final int applied=agc==null?-1:agc.current();
-     final double raw=frame.db;
+     final double raw=parallel?Math.max(frame.db,second.db):frame.db;
+     boolean repeat=false;
+     if(detector!=null && (schedule==null?!frozen:!schedule.scanning)){
+      detector.add(band,start,now,frame.db+(applied<0?0:AutoGain.offset(applied)),frame.clip,applied);
+      if(parallel)detector.add(1,start,now,second.db+(applied<0?0:AutoGain.offset(applied)),second.clip,applied);
+      else if(schedule!=null)repeat=detector.hold(band,now);
+     }
      if(agc!=null){
-      boolean complete=!doHunt || (schedule==null ? band==centers.length-1 :
+      boolean complete=parallel||!doHunt || (schedule==null ? band==centers.length-1 :
          schedule.pos+1==(schedule.scanning?centers.length:schedule.count));
-      agc.observe(raw,complete,now);
-      AutoGain.compensate(frame,applied);
+      agc.observe(raw,complete&&!repeat,now);
+      AutoGain.compensate(frame,applied);if(parallel)AutoGain.compensate(second,applied);
       if(agc.current()!=applied)fft.reset();
      }
      final long stamp=start;
      window=new Spectrum.Frame();
      start=0;
-     if(doHunt){
-      idx=schedule==null?sessionPlan.next(idx):schedule.next(frame.db,now);
+     if(doHunt&&!parallel){
+      if(!repeat)idx=schedule==null?sessionPlan.next(idx):schedule.next(frame.db,now);
+      if(schedule!=null)detector.select(schedule.slots);
       fft.reset();
       desiredFreq.set(centers[idx]);
      }
@@ -1151,6 +1239,17 @@ public class Scope extends Activity {
        if(multiScreen!=null)paintGain(multiScreen.gainKeys);
       }
       if(doHunt){
+       if(parallel){
+        for(int i=0;i<2;i++){
+         Spectrum.Frame value=i==0?frame:second;
+         observed[i]++;freq=centers[i];bandWidth=spans[i];bandPeak[i]=value.db;
+         huntStats.add(i,value.db);seen[i]=now;field.dual[i]=value.bins;
+         if(multiScreen!=null)multiScreen.frame(picked,false,i,value.clip);
+         checkAlert(value.db);
+        }
+        plot.update(frame.db>=second.db?frame:second);return;
+       }
+       if(schedule!=null&&picked!=null)for(int n=0;n<2;n++)if(picked[n]==band)field.dual[n]=frame.bins;
        observed[band]++;freq=centers[band];bandWidth=spans[band];
        bandPeak[band]=frame.db;huntStats.add(band,frame.db);
        seen[band]=now;
@@ -1158,6 +1257,7 @@ public class Scope extends Activity {
         if(multiScreen!=null)multiScreen.frame(picked,sweeping,band,frame.clip);
         checkAlert(frame.db);plot.update(frame);return;
        }
+       huntSample(band,applied,now,raw,frame.clip);
        if(band==centers.length-1)huntStats.rules.complete(bandPeak);
        updateTopList();
        plot.reset();
@@ -1173,8 +1273,13 @@ public class Scope extends Activity {
   if(cycle!=null){multiScreen=new MultiScreen(this);multiScreen.show();}else if(huntMode&&openScanner)showScanner();
   openScanner=false;
  }
- void stop(){if(running)event((cycle!=null?"Dual":huntMode?"Hunt":"Live")+" stopped · "+duration());polling.removeCallbacks(limitSession);alertUntil=0;endMulti();closeScanner();if(running)elapsed=SystemClock.elapsedRealtime()-started;frozen=false;getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(huntMode){plot.reset();freq=manualFreq;}generation++;running=false;brightness();huntMode=false;if(worker!=null)worker.interrupt();controls();}
+ void stop(){field.labRunning=false;field.learn=null;if(field.speech!=null)field.speech.stop();if(running)event((cycle!=null?"Dual":huntMode?"Hunt":"Live")+" stopped · "+duration());polling.removeCallbacks(limitSession);alertUntil=0;endMulti();closeScanner();if(running)elapsed=SystemClock.elapsedRealtime()-started;frozen=false;getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(huntMode){plot.reset();freq=manualFreq;}generation++;running=false;brightness();huntMode=false;if(worker!=null)worker.interrupt();controls();}
  void updateMode(){
+  if(burstButton!=null){
+   int hits=bursts==null?0:bursts.total();
+   String name=hits==0?"Bursts":"Bursts "+hits;
+   if(!name.contentEquals(burstButton.getText()))burstButton.setText(name);
+  }
   if(captureButton!=null)captureButton.setVisibility(huntMode&&!options.capture?View.GONE:View.VISIBLE);
   if(freezeBtn!=null)freezeBtn.setVisibility(huntMode?View.GONE:View.VISIBLE);
   if(freezeBtn!=null)freezeBtn.setText(frozen?"Resume":"Freeze");
@@ -1363,6 +1468,7 @@ public class Scope extends Activity {
    int level=i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1);
    int scale=i.getIntExtra(BatteryManager.EXTRA_SCALE,100);
    int temp=i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE);
+   field.hot=temp>=400||(level>=0&&scale>0&&level*100<=scale*20);
    batteryText="Phone · "+(level>=0&&scale>0?Math.round(level*100f/scale)+"%":"—")+
      (temp==Integer.MIN_VALUE?"":String.format(Locale.US,"  %.1f°C",temp/10f));
    if(power!=null)power.setText(batteryText+"\n"+(saver?"ECO · ":"")+meter.label());
@@ -1379,12 +1485,15 @@ public class Scope extends Activity {
  }
  public void onWindowFocusChanged(boolean hasFocus){
   super.onWindowFocusChanged(hasFocus);
-  if(hasFocus){immersive();checkReconnect();}
+  if(hasFocus){immersive();palette();checkReconnect();}
  }
  void palette(){
   bg=Skin.bases[theme];panel=Skin.panels[theme];line=Skin.edges[theme];
-  dim=Skin.mix(ink,line,.37f);gold=theme==2?0xffffdd80:0xffffbc66;
+  ink=Color.luminance(bg)>.4f?0xff0b2034:0xffeffaff;dim=Skin.mix(ink,line,.37f);gold=theme==9?0xff944100:theme==2?0xffffdd80:0xffffbc66;
   getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+  int flags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+  View decor=getWindow().getDecorView();
+  decor.setSystemUiVisibility(theme==9?decor.getSystemUiVisibility()|flags:decor.getSystemUiVisibility()&~flags);
  }
  LinearLayout column(){
   LinearLayout v=new LinearLayout(this);v.setOrientation(1);return v;
@@ -1439,40 +1548,19 @@ public class Scope extends Activity {
   sw.setTag(tint);sw.setOnCheckedChangeListener((a,b)->tint.run());tint.run();
   item.addView(sw);item.setOnClickListener(v->sw.toggle());return sw;
  }
- void themes(){
-  LinearLayout box=sheet("Theme","Choose a look, then tap Apply");
-  final int[] selected={theme};
-  LinearLayout[] cards=new LinearLayout[5];
-  TextView[] checks=new TextView[5];
-  Runnable paint=()->{
-   for(int i=0;i<5;i++){
-    boolean on=selected[0]==i;
-    cards[i].setBackground(Skin.tile(i,Skin.panels[i],on?Skin.accents[i]:Skin.edges[i],dp(1)));
-    checks[i].setText(on?"✓":"○");
-   }
-  };
-  for(int i=0;i<5;i++){
-   int id=i;
-   LinearLayout card=cards[i]=row();card.setPadding(dp(12),dp(10),dp(12),dp(10));
-   card.addView(new Skin.Avatar(this,i),dp(58),dp(58));
-   LinearLayout desc=column();desc.setPadding(dp(12),0,0,0);
-   TextView title=words(Skin.names[i],19,Skin.accents[i]);title.setTypeface(Skin.font(i));desc.addView(title);
-   desc.addView(words(new String[]{"Robot  /  precision grid","Cat  /  curved controls","Falcon  /  angled panels","Wolf  /  red console","Ghost  /  ice blue"}[i],12,ink));
-   gap(desc,8);LinearLayout chips=row();
-   for(int n=0;n<3;n++){View sample=new View(this);sample.setBackground(Skin.tile(i,n==0?Skin.accents[i]:n==1?Skin.second[i]:Skin.edges[i],0,dp(1)));put(chips,sample,1,12);}
-   desc.addView(chips);
-   card.addView(desc,new LinearLayout.LayoutParams(0,-2,1));
-   checks[i]=text("",21,Skin.accents[i]);card.addView(checks[i],dp(32),dp(38));
-   card.setOnClickListener(v->{selected[0]=id;paint.run();});box.addView(card);gap(box,10);
-  }
-  paint.run();
-  showSheet(box,"Apply",()->{
-   theme=selected[0];getPreferences(0).edit().putInt("theme",theme).apply();layout();
-  });
+ void themes(){studio.themes();}
+ Studio studio;
+ Bursts bursts;
+ Button burstButton;
+ Field field;
+ @Override public void onConfigurationChanged(android.content.res.Configuration cfg){
+  super.onConfigurationChanged(cfg);
+  if(studio!=null && main!=null)main.post(()->{if(!isFinishing())layout();});
  }
  void info(){
   LinearLayout box=sheet("CellScope "+updates.version(),"HackRF One  ·  Field guide");
-  LinearLayout nav=column();box.addView(nav);gap(box,8);
+  block(box,"CellScope  ·  Receive only","Explore RF activity with HackRF One. Hunt finds active bands. Live and Precision Finder help compare signal levels as you move. No device identification or distance estimate.");
+  studio.guideSearch(box);LinearLayout nav=column();box.addView(nav);gap(box,8);
   LinearLayout[] lines={row(),row()};nav.addView(lines[0]);gap(nav,5);nav.addView(lines[1]);
   ScrollView scroll=new ScrollView(this);LinearLayout content=column();scroll.addView(content);
   box.addView(scroll,-1,Math.min(dp(308),(int)(getResources().getDisplayMetrics().heightPixels*.35)));
@@ -1518,7 +1606,10 @@ public class Scope extends Activity {
  }
 
  void resetReadings(){
-  frozen=false;Arrays.fill(observed,0);huntStats=new HuntStats(plan);clearTop();plot.reset();controls();
+  if(huntLog!=null)huntLog=new HuntBursts(plan.centers.length,huntLog.trigger);
+  field.reset();frozen=false;Arrays.fill(observed,0);huntStats=new HuntStats(plan);clearTop();
+  if(bursts!=null)bursts.clear(resetTime);
+  plot.reset();controls();
   event(huntMode?"Hunt results cleared":"Readings reset");
  }
  void mark(){
@@ -1530,19 +1621,20 @@ public class Scope extends Activity {
  }
 
  public void onCreate(Bundle b){
-  super.onCreate(b);AppLog.migrate(this);event("CellScope opened");getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+  super.onCreate(b);action=getPackageName()+".USB";AppLog.migrate(this);event("CellScope opened");
   SharedPreferences prefs=getPreferences(0);freq=prefs.getInt("freq",847000);ampOn=prefs.getInt("ampOn",0);lna=Math.min(5,Math.max(0,prefs.getInt("lna",3)));gain=Math.min(31,Math.max(0,prefs.getInt("gain",10)));width=Math.min(widths.length-1,Math.max(0,prefs.getInt("width",8)));zoom=Math.max(0,Math.min(3,prefs.getInt("zoom",0)));
   soundOn=prefs.getBoolean("soundOn",false);
   multi=new MultiSetup(prefs.getString("multi34","{}"));
   options=new Options33(prefs.getString("options33","{}"));
   speed=Math.min(2,Math.max(0,prefs.getInt("huntSpeed",1)));
-  theme=Math.min(4,Math.max(0,prefs.getInt("theme",0)));
+  studio=new Studio(this);field=new Field(this);theme=Math.min(10,Math.max(0,prefs.getInt("theme",0)));
   autosave=prefs.getBoolean("auto",true);battery=prefs.getBoolean("battery",false);
   full=prefs.getBoolean("full",false);vibration=prefs.getBoolean("vib",false);
   motor=(Vibrator)getSystemService(VIBRATOR_SERVICE);
   registerReceiver(batteryReceiver,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
   try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,85);}catch(Exception ignored){}
   saver=prefs.getBoolean("saver",false);rfOnly=prefs.getBoolean("rfOnly",false);pauseVib=prefs.getBoolean("pauseVib",false);night=prefs.getBoolean("night",false);timer=prefs.getBoolean("timer",false);peakHold=prefs.getBoolean("peak",true);
+  field.applyRate();
   locked=prefs.getBoolean("locked",false);reconnect=prefs.getBoolean("reconnect",true);
   autoGain=prefs.getBoolean("smartGain",false);
   int startup=prefs.getInt("startupGain",0);
@@ -1589,7 +1681,8 @@ public class Scope extends Activity {
    word(c,"0"+(index+1),13,19,accent,11,false);
    word(c,f>0?mhz(f)+" MHz":"— MHz",104,20,f>0?ink:dim,13,true);
    word(c,f>0?String.format(Locale.US,"%.1f",topDbs[index]):huntMode?"Scanning":"Waiting",9,43,f>0?ink:dim,f>0?17:12,false);
-   if(f>0)word(c,units(),103,42,dim,10,true);
+   boolean hit=false;for(int i=0;i<SCAN_KHZ.length;i++)if(f==SCAN_KHZ[i]&&heldBurst(i))hit=true;
+   if(f>0)word(c,hit?"rise dB":units(),103,42,dim,10,true);
    int n=theme==2?12:19;
    for(int j=0;j<n;j++){
     pen.setColor(f>0&&j<(100+topDbs[index])*n/100?accent:line);
@@ -1610,15 +1703,15 @@ public class Scope extends Activity {
   layout();
  }
  void layout(){
-  palette();immersive();brightness();
+  immersive();palette();brightness();
   LinearLayout root=main=column();root.setBackgroundColor(bg);
   root.setPadding(dp(4),dp(full?16:4),dp(4),dp(7));
   LinearLayout head=row();ImageView logo=new ImageView(this);logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));logo.setContentDescription("CellScope guide");logo.setOnClickListener(v->info());head.addView(logo,dp(36),dp(36));
-  TextView title=text(theme==1?"CellScope":"CELLSCOPE",theme==0?16:17,mint());title.setTypeface(Skin.font(theme));
+  TextView title=text(theme==1?"CellScope":"CELLSCOPE",theme==0?16:17,mint());title.setMaxLines(1);title.setAutoSizeTextTypeUniformWithConfiguration(9,16,1,2);title.setTypeface(Skin.font(theme));
   put(head,title,2.05f,44);
   put(head,btn("Theme",this::themes),1.28f,38);
   put(head,btn("Settings",this::settings),1.6f,38);
-  put(head,btn("About",this::info),1.25f,38);root.addView(head);
+  Button tools=btn("Tools",field::tools);tools.setBackground(shape(Skin.mix(panel,mint(),.10f),mint()));tools.setTextColor(mint());put(head,tools,1.25f,38);root.addView(head);
   LinearLayout bar=row();status=text("",battery||full?10:12,dim);status.setGravity(19);status.setOnClickListener(v->diagnostics());put(bar,status,2,31);
   power=text(batteryText,11,ink);power.setMaxLines(2);power.setOnClickListener(v->batteryOptions());
   if(battery||full){put(bar,power,2.45f,39);power.setText(batteryText+"\n"+(saver?"ECO · ":"")+meter.label());}
@@ -1628,6 +1721,18 @@ public class Scope extends Activity {
   LinearLayout rr=row();rr.setPadding(0,dp(4),0,dp(1));
   gainRow(rr,rangeBtns);
   root.addView(rr);if(full)zoomControls(root);
+  if(!full){
+   LinearLayout shortcuts=row();shortcuts.setPadding(0,dp(3),0,dp(2));
+   for(int i=0;i<4;i++){
+    int k=i;Button b=btn(new String[]{"Finder","Spectrum +","Baseline","Bursts"}[i],()->{
+     if(k==0)field.finder();else if(k==1)field.expand(2);else if(k==2)field.baseline();else field.burstView();
+    });
+    if(i==3){burstButton=b;b.setMaxLines(1);}
+    b.setAllCaps(false);b.setTextColor(i==0?mint():Skin.second[theme]);
+    b.setBackground(shape(Skin.mix(panel,mint(),.045f),line));put(shortcuts,b,1,34);
+   }
+   if(getResources().getConfiguration().screenHeightDp>=580)root.addView(shortcuts);
+  }
   if(plot==null)plot=new Plot();
   else if(plot.getParent()!=null)((ViewGroup)plot.getParent()).removeView(plot);
   plot.syncWaterfall();plot.repaintWaterfall();plot.mono=theme==0?Typeface.MONOSPACE:Skin.font(theme);
@@ -1635,7 +1740,7 @@ public class Scope extends Activity {
   ranks=row();ranks.setPadding(0,dp(2),0,dp(6));
   for(int i=0;i<3;i++){topBtns[i]=new Rank(i);put(ranks,topBtns[i],1,65);}
   attachDeck(root);
-  LinearLayout foot=row();run=btn("",()->{if(running)stop();else{huntMode=false;start();}});
+  LinearLayout foot=row();run=btn("",()->{if(running)finishHunt();else{huntMode=false;start();}});
   huntBtn=btn("Hunt",this::startHunt);
   put(foot,run,1.08f,56);Button markBtn=btn("Mark",this::mark);
   markBtn.setContentDescription("Mark level. Hold to clear.");
@@ -1654,14 +1759,14 @@ public class Scope extends Activity {
   glyph(reset,4,Skin.second[theme]);glyph(expandBtn,full?6:5,Skin.second[theme]);
   expandBtn.setContentDescription(full?"Exit Zoom":"Zoom");
   put(foot,reset,1,56);put(foot,expandBtn,1,56);
-  root.addView(foot);setContentView(root);controls();screenGuard();
+  studio.sort(foot);root.addView(foot);setContentView(root);controls();screenGuard();
  }
  final Handler polling=new Handler(Looper.getMainLooper());
  public void onResume(){super.onResume();visible=true;updates.resume();refresh();polling.removeCallbacks(plot);polling.post(plot);if(retry){retry=false;start();}}
 
 
  public void onPause(){visible=false;polling.removeCallbacks(plot);if(!pending){refresh();stop();}super.onPause();}
- public void onDestroy(){polling.removeCallbacksAndMessages(null);unregisterReceiver(cable);unregisterReceiver(permission);unregisterReceiver(batteryReceiver);if(tone!=null){try{tone.release();}catch(Exception ignored){}}super.onDestroy();}
+ public void onDestroy(){field.close();polling.removeCallbacksAndMessages(null);unregisterReceiver(cable);unregisterReceiver(permission);unregisterReceiver(batteryReceiver);if(tone!=null){try{tone.release();}catch(Exception ignored){}}super.onDestroy();}
  class Plot extends View implements Runnable{
   Paint p=new Paint(3);Bitmap map=Bitmap.createBitmap(192,96,Bitmap.Config.ARGB_8888);float[] bins=new float[192];int[] pixels=new int[192*96];float level;double peak,db,avg;boolean valid,clipped;
   Plot(){super(Scope.this);reset();setContentDescription("RF level, spectrum and waterfall");}
@@ -1673,7 +1778,7 @@ public class Scope extends Activity {
    trace.clear();trace.reference=saved;
    signal.clear();pendingBoundary=false;
   }
-  void reset(){pendingBoundary=false;signal.clear();trace.clear();rows=0;if(waterActive){Arrays.fill(pixels,panel);map.eraseColor(panel);}peak=-150;avg=-140;level=0;valid=false;Arrays.fill(bins,-140);redraw();}
+  void reset(){if(!huntMode&&field!=null)field.reset();pendingBoundary=false;signal.clear();trace.clear();rows=0;if(waterActive){Arrays.fill(pixels,panel);map.eraseColor(panel);}peak=-150;avg=-140;level=0;valid=false;Arrays.fill(bins,-140);redraw();}
   float display(float v){return Spectrum.display(v,zoom);}
   final float[][] history=new float[96][192];
   int rows=0;
@@ -1701,8 +1806,8 @@ public class Scope extends Activity {
    double raw=f.db;
        valid=true;clipped=f.clip;db=raw;avg=f.average();peak=Math.max(peak,raw);
     level=(float)Math.min(1,Math.max(0,1+db/100));bins=f.bins;
-    if(!huntMode){long now=SystemClock.elapsedRealtime();trace.add(now,db);signal.update(trace.smooth,clipped,now);}
-    maybeBeep(huntMode?db:trace.smooth);
+    if(!huntMode){long now=SystemClock.elapsedRealtime();trace.add(now,db);signal.update(trace.smooth,clipped,now);field.frame(f);}
+    if(!(huntMode&&cycle==null&&burstRank)&&(huntMode||field.live.anchor<0||field.live.found))maybeBeep(huntMode?db:field.live.anchor>=0?field.live.level:trace.smooth);
     if(!waterActive){redraw();return;}
     float[] next=history[95];
     System.arraycopy(history,0,history,1,95);
@@ -1750,22 +1855,22 @@ public class Scope extends Activity {
    c.drawCircle(0,0,76,p);p.setShader(null);
    p.setStyle(Paint.Style.STROKE);p.setColor(Skin.mix(line,accent,.2f));p.setStrokeWidth(1);
    c.drawCircle(0,0,76,p);
-   if(theme==1||theme==4){
+   if(theme==1||theme==4||theme==6||theme==9){
     p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(theme==1?13:7);
     p.setColor(line);c.drawArc(-93,-93,93,93,135,270,false,p);
     p.setColor(accent);if(valid)c.drawArc(-93,-93,93,93,135,270*level,false,p);
     p.setStrokeCap(Paint.Cap.BUTT);
    }
-   int ticks=theme==2?40:theme==3?50:70;
+   int ticks=theme==2?40:theme==3?50:theme==5?36:theme==8?90:theme==7?48:70;
    for(int i=0;i<=ticks;i++){
     double a=Math.toRadians(135+i*270.0/ticks);
     float dx=(float)Math.cos(a),dy=(float)Math.sin(a);
     boolean lit=valid&&level>0&&i<=level*ticks;
-    if(theme!=1&&theme!=4)
+    if(theme!=1&&theme!=4&&theme!=6&&theme!=9)
      segment(c,dx*86,dy*86,dx*100,dy*100,lit?(i>.92*ticks?gold:accent):line,theme==2?7:theme==3?5.8f:4.1f);
     if(i%(ticks/10)==0)segment(c,dx*79,dy*79,dx*83,dy*83,lit?accent:dim,1.7f);
    }
-   if(valid&&peakHold){
+   if(valid&&peakHold&&peak>-150){
     double a=Math.toRadians(135+270*fraction(peak));
     float dx=(float)Math.cos(a),dy=(float)Math.sin(a);
     p.setStyle(Paint.Style.FILL);p.setColor(gold);c.drawCircle(dx*105,dy*105,2.6f,p);
@@ -1787,12 +1892,12 @@ public class Scope extends Activity {
    float b=258+extra*.87f;
    double smooth=huntMode?db:trace.smooth;
    left(c,"AVG "+(valid?fmt(avg):"—"),16,b-11,12,dim);
-   if(peakHold)right(c,"PEAK "+(valid?fmt(peak):"—"),344,b-11,12,gold);
+   if(peakHold)right(c,"PEAK "+(valid&&peak>-150?fmt(peak):"—"),344,b-11,12,gold);
    for(int i=0;i<54;i++){
     p.setStyle(Paint.Style.FILL);p.setColor(valid&&i<fraction(smooth)*54?(i>48?gold:i>29?ice:mint()):line);
     c.drawRoundRect(18+6*i,theme==2?b+15-i*.28f:b,22+6*i,b+24,theme==1?2:0,theme==1?2:0,p);
    }
-   if(peakHold&&valid){float x=18+324*fraction(peak);segment(c,x,b-4,x,b+27,gold,2);}
+   if(peakHold&&valid&&peak>-150){float x=18+324*fraction(peak);segment(c,x,b-4,x,b+27,gold,2);}
    if(trace.marked()){float x=18+324*fraction(trace.reference);segment(c,x,b-4,x,b+27,Color.WHITE,2);}
    left(c,trace.marked()?"MARK "+fmt(trace.reference)+" "+units():huntMode?"BAND SCAN":"CHANGE",17,b+51,13,dim);
    double delta=smooth-trace.reference;
@@ -1850,14 +1955,14 @@ public class Scope extends Activity {
     p.setColor(i<36*bar?(i>30?gold:i>19?ice:mint()):line);
     c.drawRoundRect(161+i*5.1f,theme==2?90-i*.6f:70,165+i*5.1f,95,theme==1?2:0,theme==1?2:0,p);
    }
-   if(peakHold&&valid){float px=161+182*fraction(peak);segment(c,px,66,px,99,gold,2);}
+   if(peakHold&&valid&&peak>-150){float px=161+182*fraction(peak);segment(c,px,66,px,99,gold,2);}
    if(trace.marked()){
     float x=161+182*fraction(trace.reference);
     segment(c,x,66,x,99,Color.WHITE,2);
    }
    left(c,"-100",161,109,9,dim);right(c,"0 dBFS",344,109,9,dim);
    left(c,"AVG",161,133,11,dim);right(c,valid?fmt(avg):"—",239,133,13,ink);
-   if(peakHold){left(c,"PEAK",255,133,11,dim);right(c,valid?fmt(peak):"—",344,133,13,ink);}
+   if(peakHold){left(c,"PEAK",255,133,11,dim);right(c,valid&&peak>-150?fmt(peak):"—",344,133,13,ink);}
    left(c,"CHANGE",161,160,12,dim);
    right(c,trace.marked()?String.format(Locale.US,autoGain?"≈%+.1f dB":"%+.1f dB",Math.abs(filtered-trace.reference)<.05?0.0:filtered-trace.reference):huntMode?"—":running?"Tap Mark":"—",344,160,14,mint());
    segment(c,16,175,344,175,line,1);

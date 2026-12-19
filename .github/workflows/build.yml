@@ -30,3 +30,13 @@ jobs:
           .\Build.cmd --quiet
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (!(Test-Path .buildFM/lib/arm64-v8a/libscope.so)) { throw "Native FFT missing" }
+      - name: Exercise receiver logic and saved dashboard settings
+        shell: pwsh
+        run: |
+          $tests = Get-ChildItem tests -Filter '*Test.java'
+          javac --release 11 -encoding UTF-8 -cp .buildFM/classes -d .buildFM/test $tests.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($test in $tests) {
+            java -cp ".buildFM/classes;.buildFM/test" "app.cookietools.cellscope.$($test.BaseName)"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }

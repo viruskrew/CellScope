@@ -3,27 +3,45 @@ package app.cookietools.cellscope;
 
 
 final class Spectrum {
-    static final int N = 512, SIZE = 192;
-    private final double[] r = new double[N], q = new double[N], w = new double[N];
-    private final double[] cos = new double[N/2], sin = new double[N/2];
-    private final double[] power = new double[N];
-    private final int[] reverse = new int[N];
-    private final byte[] tail = new byte[2*N];
+    static final int SIZE=192;
+    final int N;
+    int offset, otherOffset, otherCount;
+    Frame other;
+    void channels(int center,int first,int second,int span){
+        offset=(int)Math.round((first-center)*N/16000.0);
+        otherOffset=(int)Math.round((second-center)*N/16000.0);
+        otherCount=span*N/16000;
+    }
+    private final double[] r,q,w;
+    private final double[] cos,sin;
+    private final double[] power;
+    private final int[] reverse;
+    private final byte[] tail;
     private int used;
     private double scale;
 
-    private static native void transform(byte[] samples,int size,int count,double[] tables,int[] reverse,double[] result);
+    private static native void transform(byte[] samples,int size,int count,double[] tables,int[] reverse,double[] result,int offset,int otherOffset,int otherCount);
     static final boolean loaded=load();
     static volatile boolean fast=true;
     static boolean load(){
         try {System.loadLibrary("scope");return true;}catch(UnsatisfiedLinkError e){return false;}
     }
-    final double[] tables=new double[2*N+1], result=new double[N+3];
-    Spectrum() {
+    final double[] tables, result;
+    Spectrum(){this(512);}
+    Spectrum(int size) {
+        if(size!=512 && size!=1024 && size!=2048 && size!=4096)throw new IllegalArgumentException();
+        N=size;
+        tables=new double[2*N+1]; result=new double[2*(N+3)];
+        r=new double[N]; q = new double[N]; w = new double[N];
+        cos=new double[N/2]; sin = new double[N/2];
+        power=new double[N];
+        reverse=new int[N];
+        tail=new byte[2*N];
+
         for (int i=0; i<N; i++) {
             w[i] = .5 - .5*Math.cos(2*Math.PI*i/N);
             scale += N*w[i]*w[i]*128*128;
-            reverse[i] = Integer.reverse(i) >>> 23;
+            reverse[i] = Integer.reverse(i) >>> (32-Integer.numberOfTrailingZeros(N));
         }
         for (int i=0; i<N/2; i++) {
             cos[i] = Math.cos(-2*Math.PI*i/N);
@@ -51,20 +69,13 @@ final class Spectrum {
     void reset() { used=0; }
 
     void add(Frame f, byte[] data, int len, int span) {
-        int pos=0, count=Math.min(N,Math.max(1,span*4/125));
+        int pos=0, count=Math.min(N,Math.max(1,span*N/16000));
         if(fast&&loaded&&used==0&&len>0&&len%(2*N)==0&&len<=data.length){
             result[N+1]=-1;
-            transform(data,len,count,tables,reverse,result);
+            transform(data,len,count,tables,reverse,result,offset,otherOffset,other==null?0:otherCount);
             if(result[N+1]>=0){
-                f.clip|=result[N+2]>0;
-                double peak=toDb(result[N+1]);
-                f.sum+=result[N];
-                int prev=f.blocks;
-                f.blocks+=len/(2*N);
-                if(prev==0||peak>f.db){
-                    f.db=peak;
-                    displayBins(f,count,result);
-                }
+                merge(f,count,0,len);
+                if(other!=null)merge(other,otherCount,N+3,len);
                 return;
             }
         }
@@ -87,6 +98,16 @@ final class Spectrum {
         }
     }
 
+    private void merge(Frame f,int count,int base,int len){
+        f.clip|=result[base+N+2]>0;
+        double peak=toDb(result[base+N+1]);
+        f.sum+=result[base+N];
+        if(f.blocks==0||peak>f.db){
+            f.db=peak;
+            displayBins(f,count,result,base);
+        }
+        f.blocks+=len/(2*N);
+    }
     private void block(Frame f, byte[] data, int start, int count) {
         int a=0,b=0;
         for (int j=start; j<start+2*N; j+=2) {
@@ -112,9 +133,13 @@ final class Spectrum {
                 }
             }
         }
+        band(f,count,offset);
+        if(other!=null){other.clip|=f.clip;band(other,otherCount,otherOffset);}
+    }
+    private void band(Frame f,int count,int delta){
         double sum=0;
         for (int i=0; i<count; i++) {
-            int j=(N+i-count/2)%N;
+            int j=(N+delta+i-count/2)%N;
             double p=(r[j]*r[j]+q[j]*q[j])/scale;
             power[i]=p;
             sum+=p;
@@ -124,13 +149,13 @@ final class Spectrum {
         double db=toDb(sum);
         if (f.blocks>1 && db<=f.db) return;
         f.db=db;
-        displayBins(f,count,power);
+        displayBins(f,count,power,0);
     }
-    private static void displayBins(Frame f,int count,double[] power){
+    private static void displayBins(Frame f,int count,double[] power,int base){
         for (int i=0; i<SIZE; i++) {
             int from=i*count/SIZE, end=Math.max(from+1,(i+1)*count/SIZE);
             double peak=0;
-            for (int j=from; j<end; j++) peak=Math.max(peak,power[j]);
+            for (int j=from; j<end; j++) peak=Math.max(peak,power[base+j]);
             f.bins[i]=(float)toDb(peak);
         }
     }

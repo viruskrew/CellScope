@@ -1,8 +1,8 @@
 package app.cookietools.cellscope;
 
 final class Trace {
-    final double[] values = new double[320];
-    final long[] times = new long[320];
+    final double[] values = new double[1501];
+    final long[] times = new long[1501];
     int count, next;
     double smooth, reference, trend, spread;
     boolean ready;

@@ -9,7 +9,7 @@ import org.json.*;
 final class MultiSetup {
     static final String[] SOURCES={"Strongest","Favorites","Band list","Custom","Last session","From Hunt"};
     static final String[] LABEL={"Enable Dual","Remember selection","Auto Switch","Strongest highlight","Mini trend","AVG and peak","Phone info","Session timer","Sound","Vibration","Independent Mark","Capture Dual","Tap to Focus","Gain controls"};
-    static final String[] HELP={"Show Dual beside Hunt and in the scanner.","Save recent slots locally. Off forgets them.","Strongest only. Repeat the full sweep every 30 seconds.","Accent the strongest measured slot.","Plot up to 24 visits per frequency.","Average recent power and keep the session high.","Charge, temperature and current.","Show elapsed reception time.","Use the Dual sound switch independently.","Use the selected vibration strength.","Mark one slot or all slots.","Store all slots together in Library.","Tap a meter to expand it while the other keeps scanning.","Show High, Medium, Standard and Low for all slots."};
+    static final String[] HELP={"Show Dual beside Hunt and in the scanner.","Save recent slots locally. Off forgets them.","Strongest only. Repeat the full sweep every 30 seconds.","Accent the strongest measured slot.","Plot up to 24 visits instead of Dual spectrum.","Average recent power and keep the session high.","Charge, temperature and current.","Show elapsed reception time.","Use the Dual sound switch independently.","Use the selected vibration strength.","Mark one slot or all slots.","Store all slots together in Library.","Tap a meter to expand it while the other keeps scanning.","Show High, Medium, Standard and Low for all slots."};
     static final boolean[] DEFAULT={true,true,false,true,false,true,true,false,false,false,true,true,true,true};
     final boolean[] opt=DEFAULT.clone();
     int speed;
@@ -30,7 +30,7 @@ final class MultiSetup {
     }
     void persist(Scope a){a.pref().edit().putString("multi34",save()).apply();}
     void settings(Scope a){
-        LinearLayout box=a.sheet("Dual","Alternate between two frequencies");
+        LinearLayout box=a.sheet("Dual","Monitor a pair in parallel or alternate visits");
         Switch[] sw=new Switch[opt.length];
         sw[0]=a.option(box,LABEL[0],HELP[0],opt[0]);
         a.header(box,"SCAN SPEED","Per frequency");
@@ -38,6 +38,7 @@ final class MultiSetup {
         for(int i=1;i<opt.length;i++)sw[i]=a.option(box,LABEL[i],HELP[i],opt[i]);
         a.showSheet(box,"Apply",()->{
             for(int i=0;i<opt.length;i++)opt[i]=sw[i].isChecked();
+            if(opt[4])a.studio.set("mini",0);
             speed=speedChoice[0];if(!opt[1])last="[]";
             persist(a);a.layout();
         });
@@ -156,6 +157,12 @@ final class MultiSetup {
             if(source==1&&pool.size()<count)text="Need "+count+" enabled favorites. Star bands in Hunt or use Band list.";
             if(source==3)text=ok?"Ready · Custom centers":"Enter "+count+" different valid frequencies.";
             if(source==4)text=ok?"Resume the saved centers.":!opt[1]?"Enable Remember selection in Settings.":pool.isEmpty()?"No saved selection yet.":"Save a new pair first.";
+            if(ok){
+                boolean parallel=source!=0 && Survey.center(k[0],a.widths[chosen.get(0).w],k[1],a.widths[chosen.get(1).w])>=0;
+                int mode=a.studio.get("pair",2);
+                if(!parallel&&mode==1){ok=false;text="Parallel requires a fixed pair within 12 MHz, including both spans. Choose Auto in Field settings.";}
+                else text=(parallel&&mode!=2?"PAR · same samples":"HOP · alternating")+"   /   "+text;
+            }
             hint.setText(text);hint.setTextColor(ok?a.mint():a.gold);
             go.setEnabled(ok);go.setAlpha(ok?1f:.4f);return ok;
         }

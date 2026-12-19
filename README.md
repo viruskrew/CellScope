@@ -2,7 +2,7 @@
 
 ![CellScope RF Analyzer • Android + HackRF One](docs/images/cellscope.png)
 
-<p align="center"><kbd>CELLSCOPE 3.6</kbd>　<kbd>BUILD 26</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
+<p align="center"><kbd>CELLSCOPE 4.1</kbd>　<kbd>BUILD 41</kbd>　<kbd>ANDROID 9+</kbd>　<kbd>HACKRF ONE</kbd>　<kbd>RX ONLY</kbd></p>
 
 [**Download APK**](https://github.com/viruskrew/CellScope/releases/latest) · [Report a bug](https://github.com/viruskrew/CellScope/issues/new/choose)
 
@@ -13,6 +13,28 @@ Your phone is on silent. You've checked the sofa twice. If the phone is still tr
 **CellScope turns an Android phone and a HackRF One into a portable RF analyzer.** Scan the bands you choose, follow two frequencies as you walk, then save what you saw and compare it with a second pass. Everything runs on the phone.
 
 [Gallery](#gallery) · [Quick start](#quick-start) · [Field guide](#field-guide) · [Auto gain](#auto-gain) · [Controls](#controls) · [Captures](#captures) · [Settings](#settings) · [Updates](#software-update) · [Build](#build) · [More projects](#more-projects)
+
+## New in 4.1
+
+**Follow short transmissions while you walk.** Start with Hunt → Bursts, let several sweeps finish and tap Stop Hunt. Select a result to open Live, choose a fixed gain that avoids clipping, then open Finder. Pause for several bursts at each position and keep the antenna pointed the same way.
+
+<p align="center">
+  <img src="docs/images/41-live.png" width="265" alt="Live RF meter with trend, spectrum and waterfall">
+  <img src="docs/images/41-finder.png" width="265" alt="Precision Finder with a tracked peak and full-span burst history">
+  <img src="docs/images/41-spectrum.png" width="265" alt="Spectrum Pro comparing two marked frequencies">
+</p>
+
+- **Burst Finder** learns the local background. Set a trigger of +4, +6, +9 or +12 dB. The log holds the latest 100 events per channel in memory. Clipped frames are excluded. Changing the trigger clears the log.
+- **Precision Finder** compares the last two clean event peaks. A change of at least 2 dB shows Stronger or Weaker. The newest of twelve bars sits on the right. The dial can follow a selected peak while the bars cover the whole span.
+- **Spectrum Pro** supports pinch zoom, markers, peak tracking and persistence. Clear Peaks resets the held overlays and meter maximum. Reception immediately starts collecting new peaks.
+- **Smart Baseline** learns one fixed setup for 60 seconds. **RF History** replays up to 120 seconds of display data and exports CSV. **Room Map** supports a local plan image, manual points, comparison rings and PNG or PDF export. **RF Lab** compares two antenna trials at fixed gain.
+- **Live speed** now includes Turbo (40 ms) and Extreme (20 ms). These are target window intervals. Check throughput in USB diagnostics. Hunt and Dual use separate timing.
+
+<p align="center">
+  <img src="docs/images/41-themes.png" width="265" alt="Theme Studio with ten themes and a custom editor">
+  <img src="docs/images/41-performance.png" width="265" alt="FFT size and Live measurement intervals">
+  <img src="docs/images/41-saver.png" width="265" alt="Battery saver switched on with Eco selected">
+</p>
 
 ## Gallery
 
@@ -113,7 +135,7 @@ Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 
 - **Band manager** · Add, edit or delete presets with a unique center and span. Set **Use in Hunt**, save the row and apply the list. All, None and Restore simplify bulk changes. The selection survives restart even with Auto-save off.
 - **SCAN / WAIT** · One center is active at a time. WAIT means the first reading is pending. Age shows how long ago the last measurement finished. Each mini trend holds up to 24 visits. Overlapping spans may show the same signal.
 - **Smart** · After the first pass, a challenger needs a 3 dB lead for two consecutive passes to move up. **Live** follows recent strength. **Fixed** uses the band list order. Name and Frequency override these choices. Touching the list pauses sorting until three seconds after release. Readings continue.
-- **Pin** keeps a row at the top of Hunt. Home always shows the three strongest recent readings. **★** fills Dual slots A and B in selection order. A third star asks which to replace. Stars, pins, sorting and speed survive restart.
+- **Bursts** ranks the strongest clean rise for each band after three background visits per gain. It keeps hits across AUTO changes. Stop Hunt holds the list for inspection or Capture. Home shows the top rises and fills remaining positions with recent levels. **Pin** takes priority in other sorting modes. **★** fills Dual slots A and B in selection order. A third star asks which to replace. Stars, pins, sorting and speed survive restart.
 - **All / Favs** filters the visible list. It reopens on All. To limit actual scanning, enable **Settings → Hunt & tools → Hunt favorites only**. Only enabled, starred bands qualify. Turn it off to pick your first star. Changing it stops the current scan.
 - **Fast / Normal / Accurate** · 120 / 220 / 450 ms per center plus tuning time. Longer visits give each band more observation time and increase the wait before the next pass.
 - **Back** keeps Hunt running on Home. Tap a row to enter Live. **Resume Hunt** begins a fresh pass. **Reset peaks** keeps trends. **Clear results** clears readings and rankings while scanning continues.
@@ -121,7 +143,7 @@ Enter **1–6000 MHz** with up to three decimal places. The step buttons move 1 
 
 ### Dual • Choose A and B, follow both, focus on one
 
-**One receiver alternates between two centers.** Check the age on each meter. Very short bursts can fall between visits. Dual skips the waterfall.
+**Dual Auto** processes both channels in parallel when both complete spans fit within a shared 12 MHz window. Wider pairs and Strongest use HOP. Turn on Smart HOP in Bursts for up to three consecutive visits to the more active band before revisiting the other. Turn it off for equal visits. Check the age on each meter. Very short bursts can fall between visits. Dual skips the waterfall.
 
 | Source | What happens when you start |
 |---|---|
@@ -172,7 +194,7 @@ Open A and select **Compare** to choose B of the same type. **B − A** is posit
 
 ### Appearance, profiles and reset
 
-- **Theme** → Vector, Orbit, Ember, Crimson or Ghost → **Apply**. The CellScope icon always opens the built-in guide. Layout lock prevents rearranging cards. Night mode dims the app.
+- **Theme** → choose one of ten themes or Custom → **Apply**. The CellScope icon always opens the built-in guide. Layout lock prevents rearranging cards. Night mode dims the app.
 - **Auto-save** remembers tuning, gain, scale and layouts. Switch it off for temporary changes. Bands and settings have separate Apply buttons.
 - **Profiles** saves named setups. Export the current configuration as JSON. Loading or importing replaces the active setup after confirmation.
 - **Reset settings** removes local profiles, custom bands, layouts and preferences after confirmation. Captures and exports stay. The event recording preference survives reset.
@@ -188,7 +210,7 @@ Open A and select **Compare** to choose B of the same type. **B − A** is posit
 ### Battery, USB diagnostics and privacy
 
 - **Phone** shows charge, battery temperature and recent average net current. + means charging and ≈ marks an estimate. The reading includes the screen, other apps and USB hardware.
-- **Battery saver** hides Waterfall and stops generating its rows. **RF only** also hides Trend and Spectrum while retaining trend data for captures. **Pause vibration** suppresses automatic pulses. Brightness stays unchanged. Savings depend on the device and workload.
+- **Battery saver** (switch right, then Apply) hides Waterfall and stops generating its rows. Eco and RF only both target 200 ms Live updates. Switch left and Apply to restore your earlier Live speed and layout. If Waterfall was hidden separately, use Edit → Show Waterfall → Done. **RF only** also hides Trend and Spectrum while retaining trend data for captures. **Pause vibration** suppresses automatic pulses. Brightness stays unchanged. Savings depend on the device and workload.
 - **USB diagnostics** opens from the USB status on Home. Check connection, throughput, errors and waterfall rows. If disconnected, check the data cable, OTG support and Android permission, reconnect and restart reception.
 - **App log** stores up to 100 local events, newest first, with date, time and UTC offset. The next event replaces the oldest. Disable **Record events** to pause logging. Export TXT or confirm **Clear log** independently. Review frequencies before sharing.
 

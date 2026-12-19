@@ -1,3 +1,4 @@
+param([switch]$Preview)
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
@@ -21,12 +22,20 @@ $env:JAVA_HOME = Split-Path (Split-Path (Get-Command javac.exe).Source)
 New-Item -ItemType Directory -Force -Path $classes,$dex | Out-Null
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $project 'src') -Filter '*.java' | ForEach-Object FullName)
 Invoke-BuildTool javac.exe (@('--release','11','-encoding','UTF-8','-cp',$platform,'-d',$classes) + $sources)
-$classFiles = @(Get-ChildItem -LiteralPath $classes -Recurse -Filter '*.class' | ForEach-Object FullName)
-Invoke-BuildTool "$tools\d8.bat" (@('--lib',$platform,'--min-api','28','--output',$dex) + $classFiles)
+$inputJar = Join-Path $build 'scope.jar'
+Invoke-BuildTool jar.exe @('cf',$inputJar,'-C',$classes,'.')
+Invoke-BuildTool "$tools\d8.bat" @('--lib',$platform,'--min-api','28','--output',$dex,$inputJar)
 $compiled = Join-Path $build 'resources.zip'
 Invoke-BuildTool "$tools\aapt2.exe" @('compile','--dir',(Join-Path $project 'res'),'-o',$compiled)
+$manifest = Join-Path $project 'AndroidManifest.xml'
+if ($Preview) {
+    $apk = Join-Path $project 'CellScope-4.1-preview.apk'
+    $content = (Get-Content -Raw $manifest).Replace('app.cookietools.cellscope2','app.cookietools.cellscope2.preview').Replace('android:label="CellScope"', 'android:label="CellScope 4 QA"')
+    $manifest = Join-Path $build 'AndroidManifest.xml'
+    [IO.File]::WriteAllText($manifest,$content)
+}
 Invoke-BuildTool "$tools\aapt2.exe" @('link','-o',$unsigned,'-I',$platform,'--manifest',
-    (Join-Path $project 'AndroidManifest.xml'),'--version-code','26','--version-name','3.6',$compiled)
+    $manifest,'--version-code','41','--version-name','4.1',$compiled)
 Push-Location $dex
 try { Invoke-BuildTool "$tools\aapt.exe" @('add',$unsigned,'classes.dex') } finally { Pop-Location }
 $nativePaths = @()
