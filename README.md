@@ -6,6 +6,10 @@
 
 [**Download APK**](https://github.com/viruskrew/CellScope/releases/latest) · [Report a bug](https://github.com/viruskrew/CellScope/issues/new/choose)
 
+# Find the signal. Narrow the search.
+
+Your phone is on silent. You've checked the sofa twice. If the phone is still transmitting, a burst of radio energy might give you a clue about which room to search next.
+
 **CellScope** turns an Android phone and a HackRF One into a portable RF analyzer. Scan selected bands, follow intermittent transmissions and compare readings from different positions. All signal processing runs on the phone.
 
 [Quick start](#quick-start) · [Gallery](#gallery) · [Field guide](#field-guide) · [Auto gain](#auto-gain) · [Controls](#controls) · [Captures](#captures) · [Themes](#theme-studio) · [Settings](#settings) · [Updates](#software-update) · [Build](#build) · [More projects](#more-projects)
